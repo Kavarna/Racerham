@@ -69,6 +69,10 @@ Renderer::~Renderer()
     {
         jnrDestroySampler(mDevice, mFontSampler, nullptr);
     }
+    if (mLinerSampler != VK_NULL_HANDLE)
+    {
+        jnrDestroySampler(mDevice, mLinerSampler, nullptr);
+    }
     if (mPipelineCache != VK_NULL_HANDLE)
     {
         size_t size;
@@ -798,6 +802,31 @@ VkSampler Renderer::GetFontSampler()
     vkThrowIfFailed(jnrCreateSampler(mDevice, &samplerInfo, nullptr, &mFontSampler));
 
     return mFontSampler;
+}
+
+VkSampler Renderer::GetLinearSampler()
+{
+    if (mLinerSampler != VK_NULL_HANDLE)
+        return mLinerSampler;
+
+    VkSamplerCreateInfo samplerInfo = {};
+    {
+        samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+        samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        samplerInfo.anisotropyEnable = VK_TRUE;
+        samplerInfo.compareEnable = VK_FALSE;
+        samplerInfo.minFilter = VK_FILTER_LINEAR;
+        samplerInfo.magFilter = VK_FILTER_LINEAR;
+        samplerInfo.maxLod = 1000.0f;
+        samplerInfo.minLod = -1000.0f;
+        samplerInfo.maxAnisotropy = 16.f;
+        samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+    }
+    vkThrowIfFailed(jnrCreateSampler(mDevice, &samplerInfo, nullptr, &mLinerSampler));
+
+    return mLinerSampler;
 }
 
 VkPipelineCache Vulkan::Renderer::GetPipelineCache()

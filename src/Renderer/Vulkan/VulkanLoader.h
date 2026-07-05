@@ -83,6 +83,7 @@ extern JNR_FN(CreateFramebuffer);
 extern JNR_FN(DestroyFramebuffer);
 extern JNR_FN(CmdBeginRenderPass);
 extern JNR_FN(CmdEndRenderPass);
+extern JNR_FN(CmdBlitImage);
 
 // Instance
 extern JNR_FN(DestroyInstance);

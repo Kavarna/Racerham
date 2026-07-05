@@ -52,7 +52,20 @@ void RegisterDirectory(std::string_view dir)
 
 std::vector<char> ReadWholeFile(std::string const &givenPath, bool assertIfFail)
 {
-    std::filesystem::path path = KnownDirectoriesStorage::Get()->ResolveFilePath(givenPath);
+    std::filesystem::path path;
+    try
+    {
+        path = KnownDirectoriesStorage::Get()->ResolveFilePath(givenPath);
+    }
+    catch (...)
+    {
+        SHOWWARNING("Unable to resolve path ", givenPath)
+        if (assertIfFail)
+        {
+            throw;
+        }
+        path = givenPath;
+    }
     std::ifstream file(path.c_str(), std::ios::binary | std::ios::ate);
     if (assertIfFail)
     {

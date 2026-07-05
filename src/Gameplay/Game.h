@@ -61,7 +61,7 @@ private:
     void BakeRenderingBuffers(Vulkan::CommandList &initCommandList);
 
     Entity *AddTestEntity(std::string_view name, Vulkan::CommandList &initCommandList);
-    Entity *AddGround();
+    Entity *AddGround(Vulkan::CommandList &initCommandList);
 
 private:
     struct PerFrameResource

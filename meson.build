@@ -117,7 +117,8 @@ endif
 resources_directory = bin_directory / 'Resources'
 
 resources = [
-  'Resources/signature.jpg'
+  'Resources/signature.jpg',
+  'Resources/signature2.jpg'
 ]
 
 foreach resource_file : resources

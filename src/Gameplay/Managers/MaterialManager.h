@@ -20,7 +20,7 @@ public:
     struct Material
     {
         glm::vec4 color = glm::vec4(1.0);
-        glm::uvec4 textureIndexPadding = glm::uvec4(0xFFFFFF);
+        u32 textureIndex = -1;
     };
 
 public:
@@ -30,6 +30,10 @@ public:
     Vulkan::Buffer const &GetMaterialBuffer() const
     {
         return mMaterialBuffer;
+    }
+    Vulkan::Image const &GetAtlasImage() const
+    {
+        return mImageAtlas;
     }
 
 public:
@@ -42,10 +46,26 @@ public:
     }
 
 private:
+    /* TODO Move these somewhere common with the shaders */
+    enum
+    {
+        MATERIAL_HAS_TEXTURE = (1 << 0)
+    };
+    struct ShaderMaterial
+    {
+        glm::vec4 color;
+
+        float textureLeft;
+        float textureRight;
+        float textureBottom;
+
+        u32 mask;
+    };
+
     std::unordered_map<std::string_view, std::size_t> mMaterialMap;
     std::vector<Material> mMaterials;
     std::vector<Vulkan::Image> mImages;
     Vulkan::Buffer mMaterialBuffer;
-    Vulkan::DescriptorSet mTexturesDescriptorSet;
+    Vulkan::Image mImageAtlas;
 };
 } // namespace Managers

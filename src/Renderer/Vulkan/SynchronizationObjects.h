@@ -5,6 +5,8 @@
 
 namespace Vulkan
 {
+class CommandList;
+
 class GPUSynchronizationObject
 {
 public:
@@ -12,8 +14,7 @@ public:
     ~GPUSynchronizationObject();
 
     GPUSynchronizationObject(const GPUSynchronizationObject &) = delete;
-    GPUSynchronizationObject &operator=(const GPUSynchronizationObject &) =
-        delete;
+    GPUSynchronizationObject &operator=(const GPUSynchronizationObject &) = delete;
 
     GPUSynchronizationObject(GPUSynchronizationObject &&rhs)
     {
@@ -40,13 +41,14 @@ private:
 
 class CPUSynchronizationObject
 {
+    friend class CommandList;
+
 public:
     CPUSynchronizationObject(bool signaled = false);
     ~CPUSynchronizationObject();
 
     CPUSynchronizationObject(const CPUSynchronizationObject &) = delete;
-    CPUSynchronizationObject &operator=(const CPUSynchronizationObject &) =
-        delete;
+    CPUSynchronizationObject &operator=(const CPUSynchronizationObject &) = delete;
 
     CPUSynchronizationObject(CPUSynchronizationObject &&rhs)
     {
@@ -79,7 +81,14 @@ public:
     void Reset();
 
 private:
+    void ExecuteOnFinish(std::function<void()> function) const
+    {
+        mCallbacks.push_back(function);
+    }
+
+private:
     VkFence mFence = VK_NULL_HANDLE;
+    mutable std::vector<std::function<void()>> mCallbacks;
 };
 
 } // namespace Vulkan

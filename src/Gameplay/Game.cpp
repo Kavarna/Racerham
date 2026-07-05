@@ -51,7 +51,7 @@ Game::~Game()
 void Game::InitScene(Vulkan::CommandList &initCommandList)
 {
     AddTestEntity("TestEntity1", initCommandList);
-    AddGround();
+    AddGround(initCommandList);
     BakeRenderingBuffers(initCommandList);
 }
 
@@ -242,6 +242,7 @@ Entity *Game::AddTestEntity(std::string_view name, Vulkan::CommandList &initComm
     Managers::MaterialManager::Material whiteMaterial;
     {
         whiteMaterial.color = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f);
+        whiteMaterial.textureIndex = image;
     }
     u32 materialIndex = materialManager->AddMaterial("white", std::move(whiteMaterial));
 
@@ -266,12 +267,14 @@ Entity *Game::AddTestEntity(std::string_view name, Vulkan::CommandList &initComm
     return mEntities.back();
 }
 
-Entity *Game::AddGround()
+Entity *Game::AddGround(Vulkan::CommandList &initCommandList)
 {
     auto materialManager = Managers::MaterialManager::Get();
+    auto image = materialManager->LoadImage("signature2.jpg", initCommandList);
     Managers::MaterialManager::Material greenMaterial;
     {
         greenMaterial.color = glm::vec4(0.0f, 1.0f, 0.0f, 1.0f);
+        greenMaterial.textureIndex = image;
     }
     u32 materialIndex = materialManager->AddMaterial("green", std::move(greenMaterial));
 
@@ -355,7 +358,6 @@ void Game::Render()
     auto &isCmdListDone = mPerFrameResources[mCurrentFrame].isCommandListDone;
 
     isCmdListDone.Wait();
-    cmdList.ManuallyFlushMemory();
     isCmdListDone.Reset();
 
     cmdList.Begin();

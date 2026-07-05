@@ -11,5 +11,5 @@ struct BasicPerObjectInfo
 struct BasicPushConstant
 {
     u32 objectIndex;
-    uint32_t materialIndex;
+    u32 materialIndex;
 };

@@ -39,7 +39,10 @@ public:
     void Flush();
 
 private:
-    std::unordered_map<Image *, VkImageLayout> mImageLayouts;
+    std::unordered_map<VkImage, VkImageLayout> mImageLayouts;
+    /* Layouts should only be updated at flush, so just save the location that should be updated and updated them at
+     * flush time; use the above for keeping track of layouts */
+    std::unordered_map<VkImage, VkImageLayout *> mImageActualLayouts;
     std::unordered_map<u32, VkImageLayout> mBackbufferLayouts;
 };
 

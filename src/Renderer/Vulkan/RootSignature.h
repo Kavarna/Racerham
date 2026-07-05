@@ -50,8 +50,10 @@ public:
     void AddSampler(u32 binding, std::vector<VkSampler> const &samplers,
                     VkShaderStageFlags stages = VK_SHADER_STAGE_ALL);
 
-    void AddCombinedImageSampler(u32 binding, VkSampler *sampler, VkShaderStageFlags stages = VK_SHADER_STAGE_ALL);
-    void BindCombinedImageSampler(u32 binding, Vulkan::Image &image, VkImageAspectFlags aspectFlags, VkSampler sampler);
+    void AddCombinedImageSampler(u32 binding, VkSampler *immutableSampler,
+                                 VkShaderStageFlags stages = VK_SHADER_STAGE_ALL);
+    void BindCombinedImageSampler(u32 binding, Vulkan::Image const &image, VkImageAspectFlags aspectFlags,
+                                  VkSampler sampler);
     void BindCombinedImageSampler(u32 binding, Vulkan::ImageView image, VkImageAspectFlags aspectFlags,
                                   VkSampler sampler);
 

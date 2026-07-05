@@ -5,6 +5,7 @@
 #include "Renderer.h"
 #include "RootSignature.h"
 #include "VulkanLoader.h"
+#include "vulkan/vulkan_core.h"
 
 using namespace Vulkan;
 
@@ -122,6 +123,12 @@ void Vulkan::CommandList::CopyBuffer(Vulkan::Buffer &dst, u32 dstOffset, Vulkan:
         copyInfo.size = src.GetElementSize() * src.mCount;
     }
     jnrCmdCopyBuffer(mCommandBuffers[mActiveCommandIndex], src.mBuffer, dst.mBuffer, 1, &copyInfo);
+}
+
+void Vulkan::CommandList::BlitImage(Vulkan::Image &src, Vulkan::Image &dst, VkImageBlit &imageBlit, VkFilter filter)
+{
+    jnrCmdBlitImage(mCommandBuffers[mActiveCommandIndex], src.mImage, mLayoutTracker.GetImageLayout(src), dst.mImage,
+                    mLayoutTracker.GetImageLayout(dst), 1, &imageBlit, filter);
 }
 
 void Vulkan::CommandList::BindVertexBuffer(Vulkan::Buffer const &buffer, u32 firstIndex)
@@ -480,6 +487,11 @@ void CommandList::EndRendering()
     jnrCmdEndRendering(mCommandBuffers[mActiveCommandIndex]);
 }
 
+void Vulkan::CommandList::ExecuteCallbackOnFinish(std::function<void()> callback)
+{
+    mCallbacksOnFinish.push_back(callback);
+}
+
 void Vulkan::CommandList::AddLocalBuffer(Buffer &&buffer)
 {
     mMemoryTracker.AddBuffer(std::move(buffer));
@@ -508,6 +520,11 @@ void CommandList::Submit(CPUSynchronizationObject const &signalWhenFinished)
     if (mType == CommandListType::Graphics)
     {
         vkThrowIfFailed(jnrQueueSubmit(renderer->mGraphicsQueue, 1, &submitInfo, signalWhenFinished));
+    }
+    signalWhenFinished.ExecuteOnFinish([&] { mMemoryTracker.Flush(); });
+    for (auto callback : mCallbacksOnFinish)
+    {
+        signalWhenFinished.ExecuteOnFinish(callback);
     }
 }
 
@@ -559,6 +576,11 @@ void CommandList::SubmitToScreen(CPUSynchronizationObject const &signalWhenFinis
 
         vkThrowIfFailed(jnrQueuePresentKHR(renderer->mPresentQueue, &presentInfo));
     }
+    signalWhenFinished.ExecuteOnFinish([&] { mMemoryTracker.Flush(); });
+    for (auto callback : mCallbacksOnFinish)
+    {
+        signalWhenFinished.ExecuteOnFinish(callback);
+    }
 }
 
 void CommandList::SubmitAndWait()
@@ -566,6 +588,4 @@ void CommandList::SubmitAndWait()
     CPUSynchronizationObject cpuWait;
     Submit(cpuWait);
     cpuWait.Wait();
-
-    mMemoryTracker.Flush();
 }

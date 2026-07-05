@@ -10,8 +10,10 @@
 #include "Gameplay/Managers/MaterialManager.h"
 #include "Renderer/ShaderStructs.h"
 #include "Renderer/Vulkan/CommandList.h"
+#include "Renderer/Vulkan/Renderer.h"
 #include "Utils/Constants.h"
 #include "Utils/Vertex.h"
+#include "vulkan/vulkan_core.h"
 
 namespace Systems
 {
@@ -34,6 +36,7 @@ void RenderSystem::StateInit()
         mDescriptorSet.AddInputBuffer(1, 1);
         mDescriptorSet.AddInputBuffer(2, 1);
         mDescriptorSet.AddStorageBuffer(3, 1);
+        mDescriptorSet.AddCombinedImageSampler(4, nullptr);
         mDescriptorSet.Bake(Constants::MAX_IN_FLIGHT_FRAMES);
     }
     {
@@ -157,11 +160,15 @@ void RenderSystem::Render(Vulkan::CommandList &cmdList, u32 currentFrameIndex, e
          * buffer and just executing that instead of re-recording makes sense */
 
         auto materialManager = Managers::MaterialManager::Get();
+        auto renderer = Vulkan::Renderer::Get();
         mDescriptorSet.SetActiveInstance(currentFrameIndex);
         mDescriptorSet.BindStorageBuffer(mWorldBuffer, 0);
         mDescriptorSet.BindInputBuffer(mPerFrameBuffer, 1);
         mDescriptorSet.BindInputBuffer(mPerSceneBuffer, 2);
         mDescriptorSet.BindStorageBuffer(materialManager->GetMaterialBuffer(), 3);
+        mDescriptorSet.BindCombinedImageSampler(4, materialManager->GetAtlasImage(), VK_IMAGE_ASPECT_COLOR_BIT,
+                                                renderer->GetLinearSampler());
+        mIsDirty = false;
     }
 
     cmdList.BindVertexBuffer(*mVertexBuffer, 0);

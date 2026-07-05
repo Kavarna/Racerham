@@ -12,8 +12,7 @@ GPUSynchronizationObject::GPUSynchronizationObject()
         semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
         semaphoreInfo.flags = 0;
     }
-    vkThrowIfFailed(
-        jnrCreateSemaphore(device, &semaphoreInfo, nullptr, &mSemaphore));
+    vkThrowIfFailed(jnrCreateSemaphore(device, &semaphoreInfo, nullptr, &mSemaphore));
 }
 
 GPUSynchronizationObject::~GPUSynchronizationObject()
@@ -50,6 +49,11 @@ void CPUSynchronizationObject::Wait()
 {
     auto device = Renderer::Get()->GetDevice();
     vkThrowIfFailed(jnrWaitForFences(device, 1, &mFence, VK_TRUE, UINT64_MAX));
+
+    for (auto callback : mCallbacks)
+    {
+        callback();
+    }
 }
 
 void CPUSynchronizationObject::WaitAndReset()

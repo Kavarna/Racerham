@@ -16,21 +16,20 @@ LayoutTracker::~LayoutTracker()
 {
 }
 
-void LayoutTracker::TransitionBackBufferImage(u32 index,
-                                              VkImageLayout newLayout)
+void LayoutTracker::TransitionBackBufferImage(u32 index, VkImageLayout newLayout)
 {
     mBackbufferLayouts[index] = newLayout;
 }
 
 void LayoutTracker::TransitionImage(Image &img, VkImageLayout newLayout)
 {
-    mImageLayouts[&img] = newLayout;
+    mImageLayouts[img.mImage] = newLayout;
+    mImageActualLayouts[img.mImage] = &img.mLayout;
 }
 
 VkImageLayout LayoutTracker::GetBackbufferImageLayout(u32 index)
 {
-    if (auto it = mBackbufferLayouts.find(index);
-        it != mBackbufferLayouts.end())
+    if (auto it = mBackbufferLayouts.find(index); it != mBackbufferLayouts.end())
         return it->second;
 
     auto renderer = Renderer::Get();
@@ -40,10 +39,11 @@ VkImageLayout LayoutTracker::GetBackbufferImageLayout(u32 index)
 
 VkImageLayout LayoutTracker::GetImageLayout(Image &img)
 {
-    if (auto it = mImageLayouts.find(&img); it != mImageLayouts.end())
+    if (auto it = mImageLayouts.find(img.mImage); it != mImageLayouts.end())
         return it->second;
 
-    mImageLayouts[&img] = img.mLayout;
+    mImageLayouts[img.mImage] = img.mLayout;
+    mImageActualLayouts[img.mImage] = &img.mLayout;
     return img.mLayout;
 }
 
@@ -53,7 +53,7 @@ void LayoutTracker::Flush()
     for (auto &imageLayout : mImageLayouts)
     {
         auto &[image, layout] = imageLayout;
-        image->mLayout = layout;
+        *mImageActualLayouts[image] = layout;
     }
     mImageLayouts.clear();
     for (auto &backbufferLayout : mBackbufferLayouts)

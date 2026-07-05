@@ -109,6 +109,14 @@ ImageView Image::GetImageView(VkImageAspectFlags aspectMask)
     return {mImageViews[aspectMask], aspectMask, mLayout};
 }
 
+ImageView Image::GetImageView(VkImageAspectFlags aspectMask) const
+{
+    auto it = mImageViews.find(aspectMask);
+
+    ThrowIfFailed(it != mImageViews.end(), "");
+    return {it->second, aspectMask, mLayout};
+}
+
 VkFormat Image::GetFormat() const
 {
     return mFormat;

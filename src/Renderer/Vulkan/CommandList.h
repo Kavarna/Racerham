@@ -78,6 +78,8 @@ public:
     void CopyBuffer(Vulkan::Buffer &dst, u32 dstOffset, Vulkan::Buffer const &src);
     void CopyBuffer(Vulkan::Buffer &dst, u32 dstOffset, Vulkan::Buffer const &src, u32 srcOffset);
 
+    void BlitImage(Vulkan::Image &src, Vulkan::Image &dst, VkImageBlit &imageBlit, VkFilter filter);
+
     void BindVertexBuffer(Vulkan::Buffer const &buffer, u32 firstIndex);
     void BindIndexBuffer(Vulkan::Buffer const &buffer);
 
@@ -103,18 +105,15 @@ public:
     void BeginRenderingOnImage(Image *img, float const backgroundColor[4], Image *depth, bool useStencil);
     void EndRendering();
 
+    /* Avoid usage of this function; Should be deprecated ASAP */
+    void ExecuteCallbackOnFinish(std::function<void()> callback);
+
     void AddLocalBuffer(Buffer &&buffer);
     void AddLocalImage(Image &&buffer);
 
     void Submit(CPUSynchronizationObject const &signalWhenFinished);
     void SubmitToScreen(CPUSynchronizationObject const &signalWhenFinished);
     void SubmitAndWait();
-
-    /* TODO JNR: Should be done automagically when SubmitToScreen happens; but I'll leave it like this for now */
-    void ManuallyFlushMemory()
-    {
-        mMemoryTracker.Flush();
-    }
 
 public:
     template <typename T>
@@ -143,6 +142,7 @@ private:
 
     std::vector<VkCommandBuffer> mCommandBuffers;
 
+    std::vector<std::function<void()>> mCallbacksOnFinish;
     LayoutTracker mLayoutTracker;
     MemoryTracker mMemoryTracker;
 

@@ -6,39 +6,35 @@
 #define STRINGIFY_INT(a) #a
 #define STRINGIFY(a) STRINGIFY_INT(a)
 #define PFN(fn) PFN_vk##fn
-#define GET_INST_FN_INT(pf, vk, in, inst)                                      \
-    {                                                                          \
-        in =                                                                   \
-            reinterpret_cast<pf>(jnrGetInstanceProcAddr(inst, STRINGIFY(vk))); \
-        ThrowIfFailed(in != nullptr, "Unable to get a pointer to " #vk);       \
+#define GET_INST_FN_INT(pf, vk, in, inst)                                                                              \
+    {                                                                                                                  \
+        in = reinterpret_cast<pf>(jnrGetInstanceProcAddr(inst, STRINGIFY(vk)));                                        \
+        ThrowIfFailed(in != nullptr, "Unable to get a pointer to " #vk);                                               \
     }
 #define GET_INST_FN(fn, inst) GET_INST_FN_INT(PFN(fn), vk##fn, jnr##fn, inst)
 
-#define GET_INST_FN_INT_OPT(pf, vk, in, inst)                                  \
-    {                                                                          \
-        in =                                                                   \
-            reinterpret_cast<pf>(jnrGetInstanceProcAddr(inst, STRINGIFY(vk))); \
-        if (in == nullptr)                                                     \
-            SHOWWARNING("Unable to get a pointer to " #vk);                    \
+#define GET_INST_FN_INT_OPT(pf, vk, in, inst)                                                                          \
+    {                                                                                                                  \
+        in = reinterpret_cast<pf>(jnrGetInstanceProcAddr(inst, STRINGIFY(vk)));                                        \
+        if (in == nullptr)                                                                                             \
+            SHOWWARNING("Unable to get a pointer to " #vk);                                                            \
     }
-#define GET_INST_FN_OPT(fn, inst)                                              \
-    GET_INST_FN_INT_OPT(PFN(fn), vk##fn, jnr##fn, inst)
+#define GET_INST_FN_OPT(fn, inst) GET_INST_FN_INT_OPT(PFN(fn), vk##fn, jnr##fn, inst)
 
-#define GET_DEV_FN_INT(pf, vk, in, dev)                                        \
-    {                                                                          \
-        in = reinterpret_cast<pf>(jnrGetDeviceProcAddr(dev, STRINGIFY(vk)));   \
-        ThrowIfFailed(in != nullptr, "Unable to get a pointer to " #vk);       \
+#define GET_DEV_FN_INT(pf, vk, in, dev)                                                                                \
+    {                                                                                                                  \
+        in = reinterpret_cast<pf>(jnrGetDeviceProcAddr(dev, STRINGIFY(vk)));                                           \
+        ThrowIfFailed(in != nullptr, "Unable to get a pointer to " #vk);                                               \
     }
 #define GET_DEV_FN(fn, inst) GET_DEV_FN_INT(PFN(fn), vk##fn, jnr##fn, inst)
 
-#define GET_DEV_FN_INT_OPT(pf, vk, in, dev)                                    \
-    {                                                                          \
-        in = reinterpret_cast<pf>(jnrGetDeviceProcAddr(dev, STRINGIFY(vk)));   \
-        if (in == nullptr)                                                     \
-            SHOWWARNING("Unable to get a pointer to " #vk);                    \
+#define GET_DEV_FN_INT_OPT(pf, vk, in, dev)                                                                            \
+    {                                                                                                                  \
+        in = reinterpret_cast<pf>(jnrGetDeviceProcAddr(dev, STRINGIFY(vk)));                                           \
+        if (in == nullptr)                                                                                             \
+            SHOWWARNING("Unable to get a pointer to " #vk);                                                            \
     }
-#define GET_DEV_FN_OPT(fn, inst)                                               \
-    GET_DEV_FN_INT_OPT(PFN(fn), vk##fn, jnr##fn, inst)
+#define GET_DEV_FN_OPT(fn, inst) GET_DEV_FN_INT_OPT(PFN(fn), vk##fn, jnr##fn, inst)
 
 // Device
 JNR_FN(CreateSwapchainKHR);
@@ -116,6 +112,7 @@ JNR_FN(CreateFramebuffer);
 JNR_FN(DestroyFramebuffer);
 JNR_FN(CmdBeginRenderPass);
 JNR_FN(CmdEndRenderPass);
+JNR_FN(CmdBlitImage);
 
 // Instance
 JNR_FN(DestroyInstance);
@@ -145,10 +142,9 @@ JNR_FN(EnumerateInstanceLayerProperties);
 
 void Vulkan::LoadFunctions()
 {
-    jnrGetInstanceProcAddr = reinterpret_cast<PFN_vkGetInstanceProcAddr>(
-        glfwGetInstanceProcAddress(NULL, "vkGetInstanceProcAddr"));
-    ThrowIfFailed(jnrGetInstanceProcAddr != nullptr,
-                  "Unable to get a pointer to vkGetInstanceProcAddr");
+    jnrGetInstanceProcAddr =
+        reinterpret_cast<PFN_vkGetInstanceProcAddr>(glfwGetInstanceProcAddress(NULL, "vkGetInstanceProcAddr"));
+    ThrowIfFailed(jnrGetInstanceProcAddr != nullptr, "Unable to get a pointer to vkGetInstanceProcAddr");
 
     GET_INST_FN(CreateInstance, nullptr);
     GET_INST_FN(EnumerateInstanceLayerProperties, nullptr);
@@ -256,13 +252,13 @@ void Vulkan::LoadFunctionsDevice(VkDevice device)
     GET_DEV_FN(DestroyFramebuffer, device);
     GET_DEV_FN(CmdBeginRenderPass, device);
     GET_DEV_FN(CmdEndRenderPass, device);
+    GET_DEV_FN(CmdBlitImage, device);
 }
 
 PFN_vkVoidFunction Vulkan::GetFunctionByName(char const *name, void *userData)
 {
     DeviceInstance *deviceInstance = (DeviceInstance *)userData;
-    PFN_vkVoidFunction returnValue =
-        jnrGetDeviceProcAddr(deviceInstance->device, name);
+    PFN_vkVoidFunction returnValue = jnrGetDeviceProcAddr(deviceInstance->device, name);
     if (returnValue)
     {
         return returnValue;

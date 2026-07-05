@@ -74,14 +74,14 @@ void DescriptorSet::AddSampler(u32 binding, std::vector<VkSampler> const &sample
     mSamplerCount++;
 }
 
-void DescriptorSet::AddCombinedImageSampler(u32 binding, VkSampler *sampler, VkShaderStageFlags stages)
+void DescriptorSet::AddCombinedImageSampler(u32 binding, VkSampler *immutableSampler, VkShaderStageFlags stages)
 {
     VkDescriptorSetLayoutBinding layoutBinding{};
     {
         layoutBinding.binding = binding;
         layoutBinding.descriptorCount = 1;
         layoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        layoutBinding.pImmutableSamplers = sampler;
+        layoutBinding.pImmutableSamplers = immutableSampler;
         layoutBinding.stageFlags = stages;
     }
 
@@ -90,7 +90,7 @@ void DescriptorSet::AddCombinedImageSampler(u32 binding, VkSampler *sampler, VkS
     mCombinedImageSamplerCount++;
 }
 
-void DescriptorSet::BindCombinedImageSampler(u32 binding, Vulkan::Image &image, VkImageAspectFlags aspectFlags,
+void DescriptorSet::BindCombinedImageSampler(u32 binding, Vulkan::Image const &image, VkImageAspectFlags aspectFlags,
                                              VkSampler sampler)
 {
     auto imageView = image.GetImageView(aspectFlags);

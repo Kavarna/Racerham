@@ -1,6 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 
+call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
 :: Default to 'debug' if no argument is provided
 set BUILD_TYPE=%1
 if "%BUILD_TYPE%"=="" set BUILD_TYPE=debug

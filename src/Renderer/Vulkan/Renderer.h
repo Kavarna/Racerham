@@ -63,6 +63,7 @@ public:
     /* Default stuff */
     VkPipelineLayout GetEmptyPipelineLayout();
     VkSampler GetPointSampler();
+    VkSampler GetLinearSampler();
     VkSampler GetFontSampler();
 
     VkPipelineCache GetPipelineCache();
@@ -179,6 +180,7 @@ private:
     VkPipelineLayout mEmptyPipelineLayout = VK_NULL_HANDLE;
     VkSampler mPointSampler = VK_NULL_HANDLE;
     VkSampler mFontSampler = VK_NULL_HANDLE;
+    VkSampler mLinerSampler = VK_NULL_HANDLE;
     VkPipelineCache mPipelineCache = VK_NULL_HANDLE;
 };
 } // namespace Vulkan
