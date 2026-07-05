@@ -6,8 +6,7 @@
 #include <filesystem>
 #include <fstream>
 
-class KnownDirectoriesStorage
-    : public Jnrlib::ISingletone<KnownDirectoriesStorage>
+class KnownDirectoriesStorage : public Jnrlib::ISingletone<KnownDirectoriesStorage>
 {
     MAKE_SINGLETONE_CAPABLE(KnownDirectoriesStorage);
 
@@ -23,7 +22,7 @@ public:
         m_knownDirectories.push_back(std::filesystem::absolute(dir));
     }
 
-    std::filesystem::path ResolveFilePath(std::string const &givenPath)
+    std::filesystem::path ResolveFilePath(std::string_view givenPath)
     {
         using namespace std::filesystem;
         for (const auto &dir : m_knownDirectories)
@@ -36,7 +35,7 @@ public:
             }
         }
 
-        throw Jnrlib::Exceptions::CannotResolveSymbol(givenPath);
+        throw Jnrlib::Exceptions::CannotResolveSymbol(std::string(givenPath));
     }
 
 private:
@@ -45,24 +44,23 @@ private:
 
 namespace Jnrlib
 {
+
 void RegisterDirectory(std::string_view dir)
 {
     KnownDirectoriesStorage::Get()->RegisterDirectory(dir);
 }
+
 std::vector<char> ReadWholeFile(std::string const &givenPath, bool assertIfFail)
 {
-    std::filesystem::path path =
-        KnownDirectoriesStorage::Get()->ResolveFilePath(givenPath);
+    std::filesystem::path path = KnownDirectoriesStorage::Get()->ResolveFilePath(givenPath);
     std::ifstream file(path.c_str(), std::ios::binary | std::ios::ate);
     if (assertIfFail)
     {
-        ThrowIfFailed(file.is_open(), "Unable to open file ", path,
-                      " for reading");
+        ThrowIfFailed(file.is_open(), "Unable to open file ", path, " for reading");
     }
     else
     {
-        CHECK(file.is_open(), std::vector<char>{}, "Unable to open file ", path,
-              " for reading");
+        CHECK(file.is_open(), std::vector<char>{}, "Unable to open file ", path, " for reading");
     }
     std::streamsize size = file.tellg();
     file.seekg(0, std::ios::beg);
@@ -70,25 +68,28 @@ std::vector<char> ReadWholeFile(std::string const &givenPath, bool assertIfFail)
     std::vector<char> buffer(size);
     if (assertIfFail)
     {
-        ThrowIfFailed(file.read(buffer.data(), size).good(),
-                      "Unable to read file ", path, " after opening it");
+        ThrowIfFailed(file.read(buffer.data(), size).good(), "Unable to read file ", path, " after opening it");
     }
     else
     {
-        CHECK(file.read(buffer.data(), size).good(), std::vector<char>{},
-              "Unable to read file ", path, " after opening it");
+        CHECK(file.read(buffer.data(), size).good(), std::vector<char>{}, "Unable to read file ", path,
+              " after opening it");
     }
 
     return buffer;
 }
-void DumpWholeFile(std::string const &path,
-                   std::vector<unsigned char> const &data, bool assertIfFail)
+
+std::filesystem::path ResolvePath(std::string_view path)
+{
+    return KnownDirectoriesStorage::Get()->ResolveFilePath(path);
+}
+
+void DumpWholeFile(std::string const &path, std::vector<unsigned char> const &data, bool assertIfFail)
 {
     std::ofstream file(path.c_str(), std::ios::binary);
     if (assertIfFail)
     {
-        ThrowIfFailed(file.is_open(), "Unable to open file ", path,
-                      " for writing");
+        ThrowIfFailed(file.is_open(), "Unable to open file ", path, " for writing");
     }
     else
     {

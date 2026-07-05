@@ -19,8 +19,7 @@ struct VulkanRendererInfo
 {
     struct LayerInfo
     {
-        LayerInfo(std::string const &name, bool mandatory = true)
-            : name(name), mandatory(mandatory)
+        LayerInfo(std::string const &name, bool mandatory = true) : name(name), mandatory(mandatory)
         {
         }
         std::string name;
@@ -100,8 +99,7 @@ private:
         std::unordered_set<u32> GetUniqueFamilyIndices()
         {
             std::unordered_set<u32> uniqueFamilyIndices;
-            uniqueFamilyIndices.reserve(sizeof(*this) /
-                                        sizeof(decltype(graphicsFamily)));
+            uniqueFamilyIndices.reserve(sizeof(*this) / sizeof(decltype(graphicsFamily)));
 
             if (graphicsFamily.has_value())
                 uniqueFamilyIndices.insert(*graphicsFamily);
@@ -116,8 +114,8 @@ private:
     {
         std::vector<const char *> extensionNames = {};
         std::optional<VkDebugUtilsMessengerCreateInfoEXT> debugUtils = {};
-        std::optional<VkPhysicalDeviceDynamicRenderingFeaturesKHR>
-            dynamicRendering = {};
+        std::optional<VkPhysicalDeviceDynamicRenderingFeaturesKHR> dynamicRendering = {};
+        std::optional<VkPhysicalDeviceSynchronization2FeaturesKHR> synchronization2 = {};
     };
 
     struct SwapchainSupportDetails
@@ -128,24 +126,18 @@ private:
     };
 
 private:
-    std::vector<const char *> GetEnabledInstanceLayers(
-        decltype(VulkanRendererInfo::instanceLayers) const &layers);
-    ExtensionsOutput HandleEnabledInstanceExtensions(
-        decltype(VulkanRendererInfo::instanceExtensions) const &extensions);
+    std::vector<const char *> GetEnabledInstanceLayers(decltype(VulkanRendererInfo::instanceLayers) const &layers);
+    ExtensionsOutput HandleEnabledInstanceExtensions(decltype(VulkanRendererInfo::instanceExtensions)
+                                                         const &extensions);
 
-    std::vector<const char *> GetEnabledDeviceLayers(
-        decltype(VulkanRendererInfo::instanceLayers) const &layers);
-    ExtensionsOutput HandleEnabledDeviceExtensions(
-        decltype(VulkanRendererInfo::instanceExtensions) const &extensions);
+    std::vector<const char *> GetEnabledDeviceLayers(decltype(VulkanRendererInfo::instanceLayers) const &layers);
+    ExtensionsOutput HandleEnabledDeviceExtensions(decltype(VulkanRendererInfo::instanceExtensions) const &extensions);
 
     SwapchainSupportDetails GetSwapchainCapabilities();
 
-    VkPresentModeKHR SelectBestPresentMode(
-        std::vector<VkPresentModeKHR> const &presentModes);
-    VkSurfaceFormatKHR SelectBestSurfaceFormat(
-        std::vector<VkSurfaceFormatKHR> const &formats);
-    VkExtent2D SelectSwapchainExtent(
-        VkSurfaceCapabilitiesKHR const &capabilities);
+    VkPresentModeKHR SelectBestPresentMode(std::vector<VkPresentModeKHR> const &presentModes);
+    VkSurfaceFormatKHR SelectBestSurfaceFormat(std::vector<VkSurfaceFormatKHR> const &formats);
+    VkExtent2D SelectSwapchainExtent(VkSurfaceCapabilitiesKHR const &capabilities);
 
 private:
     GLFWwindow *mWindow;
@@ -175,9 +167,8 @@ private:
     VkSwapchainKHR mSwapchain = VK_NULL_HANDLE;
     std::vector<VkImage> mSwapchainImages;
     std::vector<VkImageView> mSwapchainImageViews;
-    std::vector<VkImageLayout>
-        mSwapchainImageLayouts; // Used in command buffer to figure out what to
-                                // do with transitions
+    std::vector<VkImageLayout> mSwapchainImageLayouts; // Used in command buffer to figure out what to
+                                                       // do with transitions
 
     VmaAllocator mAllocator;
 

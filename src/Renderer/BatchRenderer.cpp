@@ -59,26 +59,19 @@ void BatchRenderer::OnResize()
         auto &blendState = mPipeline.GetColorBlendStateCreateInfo();
         attachmentInfo.blendEnable = VK_FALSE;
         attachmentInfo.colorWriteMask =
-            VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
-            VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+            VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
 
         blendState.attachmentCount = 1;
         blendState.pAttachments = &attachmentInfo;
     }
-    auto vertexPositionAttributeDescription =
-        VertexPositionColor::GetInputAttributeDescription();
-    auto vertexPositionBindingDescription =
-        VertexPositionColor::GetInputBindingDescription();
+    auto vertexPositionAttributeDescription = VertexPositionColor::GetInputAttributeDescription();
+    auto vertexPositionBindingDescription = VertexPositionColor::GetInputBindingDescription();
     {
         auto &vertexInput = mPipeline.GetVertexInputStateCreateInfo();
-        vertexInput.vertexAttributeDescriptionCount =
-            (u32)vertexPositionAttributeDescription.size();
-        vertexInput.pVertexAttributeDescriptions =
-            vertexPositionAttributeDescription.data();
-        vertexInput.vertexBindingDescriptionCount =
-            (u32)vertexPositionBindingDescription.size();
-        vertexInput.pVertexBindingDescriptions =
-            vertexPositionBindingDescription.data();
+        vertexInput.vertexAttributeDescriptionCount = (u32)vertexPositionAttributeDescription.size();
+        vertexInput.pVertexAttributeDescriptions = vertexPositionAttributeDescription.data();
+        vertexInput.vertexBindingDescriptionCount = (u32)vertexPositionBindingDescription.size();
+        vertexInput.pVertexBindingDescriptions = vertexPositionBindingDescription.data();
     }
     {
         auto &depthState = mPipeline.GetDepthStencilStateCreateInfo();
@@ -90,8 +83,7 @@ void BatchRenderer::OnResize()
         depthState.minDepthBounds = 0.0f;
         depthState.maxDepthBounds = 1.0f;
     }
-    mPipeline.GetInputAssemblyStateCreateInfo().topology =
-        VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
+    mPipeline.GetInputAssemblyStateCreateInfo().topology = VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
 
     mPipeline.AddBackbufferColorOutput();
     mPipeline.SetBackbufferDepthStencilOutput();
@@ -100,10 +92,8 @@ void BatchRenderer::OnResize()
 
 void BatchRenderer::Resize(u32 newCount)
 {
-    auto newBuffer =
-        Vulkan::Buffer(sizeof(VertexPositionColor), newCount,
-                       VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-                       VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT);
+    auto newBuffer = Vulkan::Buffer(sizeof(VertexPositionColor), newCount, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+                                    VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT);
     if (mVertexBuffer.GetCount())
     {
         for (u32 i = 0; i < mVertexBuffer.GetCount(); ++i)
@@ -137,8 +127,7 @@ void BatchRenderer::AddVertex(VertexPositionColor const &vertex)
         return;
     }
 
-    auto *element =
-        (VertexPositionColor *)mVertexBuffer.GetElement(mVertexCount);
+    auto *element = (VertexPositionColor *)mVertexBuffer.GetElement(mVertexCount);
     *element = vertex;
     mVertexCount++;
 }

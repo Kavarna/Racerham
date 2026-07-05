@@ -2,6 +2,7 @@
 
 #include "Check.h"
 #include "FileHelpers.h"
+#include "Gameplay/Managers/MaterialManager.h"
 #include "Renderer/Vulkan/CommandList.h"
 #include "Renderer/Vulkan/Renderer.h"
 
@@ -51,9 +52,13 @@ void Application::InitWindow()
 
 void Application::SetupKnownDirectories()
 {
+#if DEBUG
     Jnrlib::RegisterDirectory("bin");
     Jnrlib::RegisterDirectory("bin/Shaders");
+    Jnrlib::RegisterDirectory("bin/Resources");
+#endif /* DEBUG */
     Jnrlib::RegisterDirectory("Shaders");
+    Jnrlib::RegisterDirectory("Resources");
 }
 
 Vulkan::VulkanRendererInfo Application::GetRendererCreateInfo()
@@ -61,10 +66,9 @@ Vulkan::VulkanRendererInfo Application::GetRendererCreateInfo()
     Vulkan::VulkanRendererInfo rendererInfo = {};
     {
         rendererInfo.window = mWindow;
-        rendererInfo.deviceExtensions.emplace_back(
-            VK_KHR_SWAPCHAIN_EXTENSION_NAME);
-        rendererInfo.deviceExtensions.emplace_back(
-            VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
+        rendererInfo.deviceExtensions.emplace_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+        rendererInfo.deviceExtensions.emplace_back(VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
+        rendererInfo.deviceExtensions.emplace_back(VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME);
     }
 
     {
@@ -80,10 +84,8 @@ Vulkan::VulkanRendererInfo Application::GetRendererCreateInfo()
 #if DEBUG
     {
         DSHOWINFO("Enabling vulkan validation layers");
-        rendererInfo.instanceExtensions.emplace_back(
-            VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-        rendererInfo.instanceLayers.emplace_back("VK_LAYER_KHRONOS_validation",
-                                                 false);
+        rendererInfo.instanceExtensions.emplace_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+        rendererInfo.instanceLayers.emplace_back("VK_LAYER_KHRONOS_validation", false);
     }
 #endif
 
@@ -128,8 +130,7 @@ void Application::OnResize(u32 width, u32 height)
 {
     if (width < 10 || height < 10)
     {
-        SHOWINFO(
-            "The window is too small for a resize. Skipping resize callback");
+        SHOWINFO("The window is too small for a resize. Skipping resize callback");
         mMinimized = true;
         return;
     }
@@ -191,6 +192,7 @@ void Application::PostInit()
     cmdList.Init();
     cmdList.Begin();
     Game::Get(cmdList);
+    Managers::MaterialManager::Get()->Bake(cmdList);
     cmdList.End();
     cmdList.SubmitAndWait();
 }
@@ -212,6 +214,9 @@ void Application::Destroy()
     renderer->WaitIdle();
 
     Game::Destroy();
+
+    /* Managers should live more than the actual game, but less than the renderer */
+    Managers::MaterialManager::Destroy();
 
     Vulkan::Renderer::Destroy();
     glfwDestroyWindow(mWindow);

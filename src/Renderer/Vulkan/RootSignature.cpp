@@ -136,7 +136,7 @@ void DescriptorSet::AddStorageBuffer(u32 binding, u32 descriptorCount, VkShaderS
     mStorageBufferCount++;
 }
 
-void DescriptorSet::BindStorageBuffer(Vulkan::Buffer &buffer, u32 binding, u32 elementIndex)
+void DescriptorSet::BindStorageBuffer(Vulkan::Buffer const &buffer, u32 binding, u32 elementIndex)
 {
     auto device = Renderer::Get()->GetDevice();
     u32 dstArrayElement = buffer.mCount == 1 ? 0 : elementIndex;
@@ -177,7 +177,7 @@ void DescriptorSet::AddInputBuffer(u32 binding, u32 descriptorCount, VkShaderSta
     mInputBufferCount++;
 }
 
-void DescriptorSet::BindInputBuffer(Vulkan::Buffer &buffer, u32 binding, u32 elementIndex)
+void DescriptorSet::BindInputBuffer(Vulkan::Buffer const &buffer, u32 binding, u32 elementIndex)
 {
     auto device = Renderer::Get()->GetDevice();
     u32 dstArrayElement = buffer.mCount == 1 ? 0 : elementIndex;

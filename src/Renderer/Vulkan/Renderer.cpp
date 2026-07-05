@@ -14,10 +14,10 @@ static constexpr const u32 API_VERSION = VK_API_VERSION_1_3;
 
 #define PIPELINES_CACHE_FILE "pipelines.cache"
 
-static VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
-    VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
-    VkDebugUtilsMessageTypeFlagsEXT messageType,
-    const VkDebugUtilsMessengerCallbackDataEXT *pCallbackData, void *pUserData)
+static VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(VkDebugUtilsMessageSeverityFlagBitsEXT messageSeverity,
+                                                    VkDebugUtilsMessageTypeFlagsEXT messageType,
+                                                    const VkDebugUtilsMessengerCallbackDataEXT *pCallbackData,
+                                                    void *pUserData)
 {
     switch (messageSeverity)
     {
@@ -43,8 +43,7 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
 Renderer::Renderer(VulkanRendererInfo const &info)
 {
     mWindow = info.window;
-    ThrowIfFailed(mWindow != nullptr,
-                  "In order to use the renderer, a window has to be specified");
+    ThrowIfFailed(mWindow != nullptr, "In order to use the renderer, a window has to be specified");
     LoadFunctions();
     InitInstance(info);
     InitSurface();
@@ -74,12 +73,10 @@ Renderer::~Renderer()
     {
         size_t size;
 
-        if (jnrGetPipelineCacheData(mDevice, mPipelineCache, &size, nullptr) ==
-            VK_SUCCESS)
+        if (jnrGetPipelineCacheData(mDevice, mPipelineCache, &size, nullptr) == VK_SUCCESS)
         {
             std::vector<unsigned char> bytes(size);
-            if (jnrGetPipelineCacheData(mDevice, mPipelineCache, &size,
-                                        bytes.data()) == VK_SUCCESS)
+            if (jnrGetPipelineCacheData(mDevice, mPipelineCache, &size, bytes.data()) == VK_SUCCESS)
             {
                 Jnrlib::DumpWholeFile(PIPELINES_CACHE_FILE, bytes);
             }
@@ -99,8 +96,7 @@ Renderer::~Renderer()
     jnrDestroyDevice(mDevice, nullptr);
     if (mInstanceExtensions.debugUtils.has_value())
     {
-        jnrDestroyDebugUtilsMessengerEXT(mInstance, mDebugUtilsMessenger,
-                                         nullptr);
+        jnrDestroyDebugUtilsMessengerEXT(mInstance, mDebugUtilsMessenger, nullptr);
     }
     jnrDestroyInstance(mInstance, nullptr);
 
@@ -136,8 +132,7 @@ void Renderer::InitInstance(VulkanRendererInfo const &info)
     }
 
     mInstanceLayers = GetEnabledInstanceLayers(info.instanceLayers);
-    mInstanceExtensions =
-        HandleEnabledInstanceExtensions(info.instanceExtensions);
+    mInstanceExtensions = HandleEnabledInstanceExtensions(info.instanceExtensions);
     VkInstanceCreateInfo instanceInfo = {};
     {
         instanceInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
@@ -146,10 +141,8 @@ void Renderer::InitInstance(VulkanRendererInfo const &info)
         instanceInfo.pApplicationInfo = &appInfo;
         instanceInfo.enabledLayerCount = (u32)mInstanceLayers.size();
         instanceInfo.ppEnabledLayerNames = mInstanceLayers.data();
-        instanceInfo.enabledExtensionCount =
-            (u32)mInstanceExtensions.extensionNames.size();
-        instanceInfo.ppEnabledExtensionNames =
-            mInstanceExtensions.extensionNames.data();
+        instanceInfo.enabledExtensionCount = (u32)mInstanceExtensions.extensionNames.size();
+        instanceInfo.ppEnabledExtensionNames = mInstanceExtensions.extensionNames.data();
 
         if (mInstanceExtensions.debugUtils.has_value())
         {
@@ -163,9 +156,8 @@ void Renderer::InitInstance(VulkanRendererInfo const &info)
     /* Also create the validation debug utils messenger */
     if (mInstanceExtensions.debugUtils.has_value())
     {
-        vkThrowIfFailed(jnrCreateDebugUtilsMessengerEXT(
-            mInstance, &(*mInstanceExtensions.debugUtils), nullptr,
-            &mDebugUtilsMessenger));
+        vkThrowIfFailed(jnrCreateDebugUtilsMessengerEXT(mInstance, &(*mInstanceExtensions.debugUtils), nullptr,
+                                                        &mDebugUtilsMessenger));
     }
 }
 
@@ -177,8 +169,7 @@ void Renderer::PickPhysicalDevice()
 
     std::vector<VkPhysicalDevice> devices;
     devices.resize(count);
-    vkThrowIfFailed(
-        jnrEnumeratePhysicalDevices(mInstance, &count, devices.data()));
+    vkThrowIfFailed(jnrEnumeratePhysicalDevices(mInstance, &count, devices.data()));
 
     bool found = false, foundIntegrated = false, foundCPU = false;
     for (auto const &device : devices)
@@ -217,8 +208,7 @@ void Renderer::PickPhysicalDevice()
             foundCPU = true;
         }
     }
-    ThrowIfFailed(found || foundIntegrated || foundCPU,
-                  "Unable to find a GPU good enough");
+    ThrowIfFailed(found || foundIntegrated || foundCPU, "Unable to find a GPU good enough");
 
     PickQueueFamilyIndices();
 }
@@ -231,8 +221,7 @@ void Renderer::PickQueueFamilyIndices()
 
     std::vector<VkQueueFamilyProperties> queues;
     queues.resize(count);
-    jnrGetPhysicalDeviceQueueFamilyProperties(mPhysicalDevice, &count,
-                                              queues.data());
+    jnrGetPhysicalDeviceQueueFamilyProperties(mPhysicalDevice, &count, queues.data());
 
     for (u32 i = 0; i < queues.size(); ++i)
     {
@@ -242,8 +231,7 @@ void Renderer::PickQueueFamilyIndices()
         }
 
         VkBool32 presentSupport = VK_FALSE;
-        vkThrowIfFailed(jnrGetPhysicalDeviceSurfaceSupportKHR(
-            mPhysicalDevice, i, mRenderingSurface, &presentSupport));
+        vkThrowIfFailed(jnrGetPhysicalDeviceSurfaceSupportKHR(mPhysicalDevice, i, mRenderingSurface, &presentSupport));
 
         if (presentSupport)
         {
@@ -254,8 +242,7 @@ void Renderer::PickQueueFamilyIndices()
             break;
     }
 
-    ThrowIfFailed(!mQueueIndices.IsEmpty(),
-                  "There should be at least one queue");
+    ThrowIfFailed(!mQueueIndices.IsEmpty(), "There should be at least one queue");
 }
 
 void Renderer::InitDevice(VulkanRendererInfo const &info)
@@ -290,29 +277,30 @@ void Renderer::InitDevice(VulkanRendererInfo const &info)
         deviceInfo.pEnabledFeatures = &mPhysicalDeviceFeatures;
         deviceInfo.enabledLayerCount = (u32)mDeviceLayers.size();
         deviceInfo.ppEnabledLayerNames = mDeviceLayers.data();
-        deviceInfo.enabledExtensionCount =
-            (u32)mDeviceExtensions.extensionNames.size();
-        deviceInfo.ppEnabledExtensionNames =
-            mDeviceExtensions.extensionNames.data();
+        deviceInfo.enabledExtensionCount = (u32)mDeviceExtensions.extensionNames.size();
+        deviceInfo.ppEnabledExtensionNames = mDeviceExtensions.extensionNames.data();
 
         if (mDeviceExtensions.dynamicRendering.has_value())
         {
+            mDeviceExtensions.dynamicRendering->pNext = const_cast<void *>(deviceInfo.pNext);
             deviceInfo.pNext = &(*mDeviceExtensions.dynamicRendering);
+        }
+        if (mDeviceExtensions.synchronization2.has_value())
+        {
+            mDeviceExtensions.synchronization2->pNext = const_cast<void *>(deviceInfo.pNext);
+            deviceInfo.pNext = &(*mDeviceExtensions.synchronization2);
         }
     }
 
-    vkThrowIfFailed(
-        jnrCreateDevice(mPhysicalDevice, &deviceInfo, nullptr, &mDevice));
+    vkThrowIfFailed(jnrCreateDevice(mPhysicalDevice, &deviceInfo, nullptr, &mDevice));
 
     if (mQueueIndices.graphicsFamily.has_value())
     {
-        jnrGetDeviceQueue(mDevice, mQueueIndices.graphicsFamily.value(), 0,
-                          &mGraphicsQueue);
+        jnrGetDeviceQueue(mDevice, mQueueIndices.graphicsFamily.value(), 0, &mGraphicsQueue);
     }
     if (mQueueIndices.presentFamily.has_value())
     {
-        jnrGetDeviceQueue(mDevice, mQueueIndices.presentFamily.value(), 0,
-                          &mPresentQueue);
+        jnrGetDeviceQueue(mDevice, mQueueIndices.presentFamily.value(), 0, &mPresentQueue);
     }
 
     LoadFunctionsDevice(mDevice);
@@ -320,8 +308,7 @@ void Renderer::InitDevice(VulkanRendererInfo const &info)
 
 void Renderer::InitSurface()
 {
-    vkThrowIfFailed(glfwCreateWindowSurface(mInstance, mWindow, nullptr,
-                                            &mRenderingSurface));
+    vkThrowIfFailed(glfwCreateWindowSurface(mInstance, mWindow, nullptr, &mRenderingSurface));
 }
 
 void Renderer::InitSwapchain()
@@ -343,22 +330,17 @@ void Renderer::InitSwapchain()
     {
         imageCount =
             Jnrlib::clamp(mSwapchainDetails.capabilities.minImageCount + 1,
-                          mSwapchainDetails.capabilities.minImageCount,
-                          mSwapchainDetails.capabilities.maxImageCount);
+                          mSwapchainDetails.capabilities.minImageCount, mSwapchainDetails.capabilities.maxImageCount);
     }
-    ThrowIfFailed(imageCount != 0,
-                  "For some reason, the vulkan driver specified that 0 images "
-                  "can be used for the swapchain");
+    ThrowIfFailed(imageCount != 0, "For some reason, the vulkan driver specified that 0 images "
+                                   "can be used for the swapchain");
 
-    std::vector<u32> familiesUsingBackbuffer = {*mQueueIndices.graphicsFamily,
-                                                *mQueueIndices.presentFamily};
+    std::vector<u32> familiesUsingBackbuffer = {*mQueueIndices.graphicsFamily, *mQueueIndices.presentFamily};
     std::sort(familiesUsingBackbuffer.begin(), familiesUsingBackbuffer.end());
-    familiesUsingBackbuffer.erase(std::unique(familiesUsingBackbuffer.begin(),
-                                              familiesUsingBackbuffer.end()),
+    familiesUsingBackbuffer.erase(std::unique(familiesUsingBackbuffer.begin(), familiesUsingBackbuffer.end()),
                                   familiesUsingBackbuffer.end());
-    ThrowIfFailed(familiesUsingBackbuffer.size() != 0,
-                  "Something weird happened and I don't have any families to "
-                  "use with the backbuffer");
+    ThrowIfFailed(familiesUsingBackbuffer.size() != 0, "Something weird happened and I don't have any families to "
+                                                       "use with the backbuffer");
 
     VkSwapchainCreateInfoKHR swapchainInfo = {};
     {
@@ -376,16 +358,13 @@ void Renderer::InitSwapchain()
         swapchainInfo.preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
         swapchainInfo.imageExtent = extent;
 
-        swapchainInfo.imageSharingMode = familiesUsingBackbuffer.size() > 1
-                                             ? VK_SHARING_MODE_CONCURRENT
-                                             : VK_SHARING_MODE_EXCLUSIVE;
-        swapchainInfo.queueFamilyIndexCount =
-            (u32)familiesUsingBackbuffer.size();
+        swapchainInfo.imageSharingMode =
+            familiesUsingBackbuffer.size() > 1 ? VK_SHARING_MODE_CONCURRENT : VK_SHARING_MODE_EXCLUSIVE;
+        swapchainInfo.queueFamilyIndexCount = (u32)familiesUsingBackbuffer.size();
         swapchainInfo.pQueueFamilyIndices = familiesUsingBackbuffer.data();
     }
 
-    vkThrowIfFailed(
-        jnrCreateSwapchainKHR(mDevice, &swapchainInfo, nullptr, &mSwapchain));
+    vkThrowIfFailed(jnrCreateSwapchainKHR(mDevice, &swapchainInfo, nullptr, &mSwapchain));
 
     /* Save some swapchain info */
     mSwapchainFormat = surfaceFormat.format;
@@ -394,12 +373,10 @@ void Renderer::InitSwapchain()
     {
         /* Retrieve images */
         u32 count = 0;
-        vkThrowIfFailed(
-            jnrGetSwapchainImagesKHR(mDevice, mSwapchain, &count, nullptr));
+        vkThrowIfFailed(jnrGetSwapchainImagesKHR(mDevice, mSwapchain, &count, nullptr));
 
         mSwapchainImages.resize(count);
-        vkThrowIfFailed(jnrGetSwapchainImagesKHR(mDevice, mSwapchain, &count,
-                                                 mSwapchainImages.data()));
+        vkThrowIfFailed(jnrGetSwapchainImagesKHR(mDevice, mSwapchain, &count, mSwapchainImages.data()));
     }
 
     {
@@ -426,9 +403,8 @@ void Renderer::InitSwapchain()
             {
                 viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
                 viewInfo.flags = 0;
-                viewInfo.components = {
-                    VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_G,
-                    VK_COMPONENT_SWIZZLE_B, VK_COMPONENT_SWIZZLE_A};
+                viewInfo.components = {VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_G, VK_COMPONENT_SWIZZLE_B,
+                                       VK_COMPONENT_SWIZZLE_A};
                 viewInfo.format = surfaceFormat.format;
                 viewInfo.image = mSwapchainImages[i];
                 viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
@@ -436,12 +412,10 @@ void Renderer::InitSwapchain()
                 viewInfo.subresourceRange.baseMipLevel = 0;
                 viewInfo.subresourceRange.layerCount = 1;
                 viewInfo.subresourceRange.baseArrayLayer = 0;
-                viewInfo.subresourceRange.aspectMask =
-                    VK_IMAGE_ASPECT_COLOR_BIT;
+                viewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
             }
 
-            vkThrowIfFailed(jnrCreateImageView(mDevice, &viewInfo, nullptr,
-                                               &mSwapchainImageViews[i]));
+            vkThrowIfFailed(jnrCreateImageView(mDevice, &viewInfo, nullptr, &mSwapchainImageViews[i]));
         }
     }
 }
@@ -467,42 +441,35 @@ Renderer::SwapchainSupportDetails Renderer::GetSwapchainCapabilities()
     SwapchainSupportDetails result;
     {
         VkSurfaceCapabilitiesKHR capabilities;
-        vkThrowIfFailed(jnrGetPhysicalDeviceSurfaceCapabilitiesKHR(
-            mPhysicalDevice, mRenderingSurface, &capabilities));
+        vkThrowIfFailed(jnrGetPhysicalDeviceSurfaceCapabilitiesKHR(mPhysicalDevice, mRenderingSurface, &capabilities));
 
         result.capabilities = std::move(capabilities);
     }
 
     {
         u32 surfaceFormatCount = 0;
-        vkThrowIfFailed(jnrGetPhysicalDeviceSurfaceFormatsKHR(
-            mPhysicalDevice, mRenderingSurface, &surfaceFormatCount, nullptr));
-        ThrowIfFailed(
-            surfaceFormatCount != 0,
-            "The physical device has 0 surface formats. How is this possible?");
+        vkThrowIfFailed(
+            jnrGetPhysicalDeviceSurfaceFormatsKHR(mPhysicalDevice, mRenderingSurface, &surfaceFormatCount, nullptr));
+        ThrowIfFailed(surfaceFormatCount != 0, "The physical device has 0 surface formats. How is this possible?");
 
         std::vector<VkSurfaceFormatKHR> surfaceFormats;
         surfaceFormats.resize(surfaceFormatCount);
-        vkThrowIfFailed(jnrGetPhysicalDeviceSurfaceFormatsKHR(
-            mPhysicalDevice, mRenderingSurface, &surfaceFormatCount,
-            surfaceFormats.data()));
+        vkThrowIfFailed(jnrGetPhysicalDeviceSurfaceFormatsKHR(mPhysicalDevice, mRenderingSurface, &surfaceFormatCount,
+                                                              surfaceFormats.data()));
 
         result.formats = std::move(surfaceFormats);
     }
 
     {
         u32 presentCount = 0;
-        vkThrowIfFailed(jnrGetPhysicalDeviceSurfacePresentModesKHR(
-            mPhysicalDevice, mRenderingSurface, &presentCount, nullptr));
-        ThrowIfFailed(
-            presentCount != 0,
-            "The physical device has 0 present modes. How is this possible?");
+        vkThrowIfFailed(
+            jnrGetPhysicalDeviceSurfacePresentModesKHR(mPhysicalDevice, mRenderingSurface, &presentCount, nullptr));
+        ThrowIfFailed(presentCount != 0, "The physical device has 0 present modes. How is this possible?");
 
         std::vector<VkPresentModeKHR> presentModes;
         presentModes.resize(presentCount);
-        vkThrowIfFailed(jnrGetPhysicalDeviceSurfacePresentModesKHR(
-            mPhysicalDevice, mRenderingSurface, &presentCount,
-            presentModes.data()));
+        vkThrowIfFailed(jnrGetPhysicalDeviceSurfacePresentModesKHR(mPhysicalDevice, mRenderingSurface, &presentCount,
+                                                                   presentModes.data()));
 
         result.presentModes = std::move(presentModes);
     }
@@ -510,8 +477,7 @@ Renderer::SwapchainSupportDetails Renderer::GetSwapchainCapabilities()
     return result;
 }
 
-VkPresentModeKHR Renderer::SelectBestPresentMode(
-    std::vector<VkPresentModeKHR> const &presentModes)
+VkPresentModeKHR Renderer::SelectBestPresentMode(std::vector<VkPresentModeKHR> const &presentModes)
 {
     for (auto const &presentMode : presentModes)
     {
@@ -523,13 +489,11 @@ VkPresentModeKHR Renderer::SelectBestPresentMode(
     return VK_PRESENT_MODE_FIFO_KHR;
 }
 
-VkSurfaceFormatKHR Renderer::SelectBestSurfaceFormat(
-    std::vector<VkSurfaceFormatKHR> const &formats)
+VkSurfaceFormatKHR Renderer::SelectBestSurfaceFormat(std::vector<VkSurfaceFormatKHR> const &formats)
 {
     for (auto const &format : formats)
     {
-        if (format.format == VK_FORMAT_R8G8B8A8_SRGB &&
-            format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
+        if (format.format == VK_FORMAT_R8G8B8A8_SRGB && format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
         {
             return format;
         }
@@ -538,8 +502,7 @@ VkSurfaceFormatKHR Renderer::SelectBestSurfaceFormat(
     return formats[0];
 }
 
-VkExtent2D Renderer::SelectSwapchainExtent(
-    VkSurfaceCapabilitiesKHR const &capabilities)
+VkExtent2D Renderer::SelectSwapchainExtent(VkSurfaceCapabilitiesKHR const &capabilities)
 {
 #undef max
     if (capabilities.currentExtent.width != std::numeric_limits<u32>::max())
@@ -551,30 +514,26 @@ VkExtent2D Renderer::SelectSwapchainExtent(
         i32 width, height;
         glfwGetFramebufferSize(mWindow, &width, &height);
 
-        VkExtent2D actualExtent = {static_cast<u32>(width),
-                                   static_cast<u32>(height)};
+        VkExtent2D actualExtent = {static_cast<u32>(width), static_cast<u32>(height)};
 
         actualExtent.width =
-            std::clamp(actualExtent.width, capabilities.minImageExtent.width,
-                       capabilities.maxImageExtent.width);
+            std::clamp(actualExtent.width, capabilities.minImageExtent.width, capabilities.maxImageExtent.width);
         actualExtent.height =
-            std::clamp(actualExtent.height, capabilities.minImageExtent.height,
-                       capabilities.maxImageExtent.height);
+            std::clamp(actualExtent.height, capabilities.minImageExtent.height, capabilities.maxImageExtent.height);
 
         return actualExtent;
     }
 }
 
-std::vector<const char *> Renderer::GetEnabledInstanceLayers(
-    decltype(VulkanRendererInfo::instanceLayers) const &expectedLayers)
+std::vector<const char *> Renderer::GetEnabledInstanceLayers(decltype(VulkanRendererInfo::instanceLayers)
+                                                                 const &expectedLayers)
 {
     u32 numLayers = 0;
     std::vector<VkLayerProperties> layers;
     vkThrowIfFailed(jnrEnumerateInstanceLayerProperties(&numLayers, nullptr));
 
     layers.resize(numLayers);
-    vkThrowIfFailed(
-        jnrEnumerateInstanceLayerProperties(&numLayers, &layers[0]));
+    vkThrowIfFailed(jnrEnumerateInstanceLayerProperties(&numLayers, &layers[0]));
 
     std::vector<const char *> enabledLayers;
     enabledLayers.reserve(expectedLayers.size());
@@ -594,8 +553,7 @@ std::vector<const char *> Renderer::GetEnabledInstanceLayers(
 
         if (expectedLayer.mandatory)
         {
-            ThrowIfFailed(found, "Could not find mandatory layer ",
-                          expectedLayer.name);
+            ThrowIfFailed(found, "Could not find mandatory layer ", expectedLayer.name);
         }
         else
         {
@@ -609,15 +567,13 @@ std::vector<const char *> Renderer::GetEnabledInstanceLayers(
     return enabledLayers;
 }
 
-Renderer::ExtensionsOutput Renderer::HandleEnabledInstanceExtensions(
-    decltype(VulkanRendererInfo::instanceExtensions) const &expectedExtensions)
+Renderer::ExtensionsOutput Renderer::HandleEnabledInstanceExtensions(decltype(VulkanRendererInfo::instanceExtensions)
+                                                                         const &expectedExtensions)
 {
     ExtensionsOutput extensions;
 
-    std::vector<const char *> enabledLayers =
-        mInstanceLayers; // Copy the existing layers
-    enabledLayers.push_back(
-        nullptr); // and prepend the nullptr, to get layer-less extensions
+    std::vector<const char *> enabledLayers = mInstanceLayers; // Copy the existing layers
+    enabledLayers.push_back(nullptr);                          // and prepend the nullptr, to get layer-less extensions
     std::vector<VkExtensionProperties> properties;
     for (auto const &layer : enabledLayers)
     {
@@ -626,25 +582,19 @@ Renderer::ExtensionsOutput Renderer::HandleEnabledInstanceExtensions(
 
         std::vector<VkExtensionProperties> layerProperties;
         layerProperties.resize(count);
-        jnrEnumerateInstanceExtensionProperties(layer, &count,
-                                                layerProperties.data());
-        std::move(layerProperties.begin(), layerProperties.end(),
-                  std::back_inserter(properties));
+        jnrEnumerateInstanceExtensionProperties(layer, &count, layerProperties.data());
+        std::move(layerProperties.begin(), layerProperties.end(), std::back_inserter(properties));
     }
 
     for (const auto &it : expectedExtensions)
     {
-        bool found =
-            std::find_if(properties.begin(), properties.end(),
-                         [&](VkExtensionProperties const &properties) {
-                             return Jnrlib::iequals(it.name.c_str(),
-                                                    properties.extensionName);
-                         }) != properties.end();
+        bool found = std::find_if(properties.begin(), properties.end(), [&](VkExtensionProperties const &properties) {
+                         return Jnrlib::iequals(it.name.c_str(), properties.extensionName);
+                     }) != properties.end();
 
         if (it.mandatory)
         {
-            ThrowIfFailed(found, "Could not find mandatory extension ",
-                          it.name);
+            ThrowIfFailed(found, "Could not find mandatory extension ", it.name);
         }
         else
         {
@@ -657,16 +607,13 @@ Renderer::ExtensionsOutput Renderer::HandleEnabledInstanceExtensions(
         if (strcmp(it.name.c_str(), VK_EXT_DEBUG_UTILS_EXTENSION_NAME) == 0)
         {
             VkDebugUtilsMessengerCreateInfoEXT debugUtils = {};
-            debugUtils.sType =
-                VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
-            debugUtils.messageSeverity =
-                VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT |
-                VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
-                VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-            debugUtils.messageType =
-                VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
-                VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
-                VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
+            debugUtils.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
+            debugUtils.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT |
+                                         VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
+                                         VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+            debugUtils.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
+                                     VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
+                                     VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
             debugUtils.pfnUserCallback = debugCallback;
 
             extensions.debugUtils = debugUtils;
@@ -677,17 +624,15 @@ Renderer::ExtensionsOutput Renderer::HandleEnabledInstanceExtensions(
     return extensions;
 }
 
-std::vector<const char *> Renderer::GetEnabledDeviceLayers(
-    decltype(VulkanRendererInfo::instanceLayers) const &expectedLayers)
+std::vector<const char *> Renderer::GetEnabledDeviceLayers(decltype(VulkanRendererInfo::instanceLayers)
+                                                               const &expectedLayers)
 {
     u32 numLayers = 0;
     std::vector<VkLayerProperties> layers;
-    vkThrowIfFailed(jnrEnumerateDeviceLayerProperties(mPhysicalDevice,
-                                                      &numLayers, nullptr));
+    vkThrowIfFailed(jnrEnumerateDeviceLayerProperties(mPhysicalDevice, &numLayers, nullptr));
 
     layers.resize(numLayers);
-    vkThrowIfFailed(jnrEnumerateDeviceLayerProperties(mPhysicalDevice,
-                                                      &numLayers, &layers[0]));
+    vkThrowIfFailed(jnrEnumerateDeviceLayerProperties(mPhysicalDevice, &numLayers, &layers[0]));
 
     std::vector<const char *> enabledLayers;
     enabledLayers.reserve(expectedLayers.size());
@@ -707,8 +652,7 @@ std::vector<const char *> Renderer::GetEnabledDeviceLayers(
 
         if (expectedLayer.mandatory)
         {
-            ThrowIfFailed(found, "Could not find mandatory layer ",
-                          expectedLayer.name);
+            ThrowIfFailed(found, "Could not find mandatory layer ", expectedLayer.name);
         }
         else
         {
@@ -722,43 +666,34 @@ std::vector<const char *> Renderer::GetEnabledDeviceLayers(
     return enabledLayers;
 }
 
-Renderer::ExtensionsOutput Renderer::HandleEnabledDeviceExtensions(
-    decltype(VulkanRendererInfo::instanceExtensions) const &expectedExtensions)
+Renderer::ExtensionsOutput Renderer::HandleEnabledDeviceExtensions(decltype(VulkanRendererInfo::instanceExtensions)
+                                                                       const &expectedExtensions)
 {
     ExtensionsOutput extensions;
 
-    std::vector<const char *> enabledLayers =
-        mDeviceLayers; // Copy the existing layers
-    enabledLayers.push_back(
-        nullptr); // and prepend the nullptr, to get layer-less extensions
+    std::vector<const char *> enabledLayers = mDeviceLayers; // Copy the existing layers
+    enabledLayers.push_back(nullptr);                        // and prepend the nullptr, to get layer-less extensions
     std::vector<VkExtensionProperties> properties;
     for (auto const &layer : enabledLayers)
     {
         u32 count = 0;
-        jnrEnumerateDeviceExtensionProperties(mPhysicalDevice, layer, &count,
-                                              nullptr);
+        jnrEnumerateDeviceExtensionProperties(mPhysicalDevice, layer, &count, nullptr);
 
         std::vector<VkExtensionProperties> layerProperties;
         layerProperties.resize(count);
-        jnrEnumerateDeviceExtensionProperties(mPhysicalDevice, layer, &count,
-                                              layerProperties.data());
-        std::move(layerProperties.begin(), layerProperties.end(),
-                  std::back_inserter(properties));
+        jnrEnumerateDeviceExtensionProperties(mPhysicalDevice, layer, &count, layerProperties.data());
+        std::move(layerProperties.begin(), layerProperties.end(), std::back_inserter(properties));
     }
 
     for (const auto &it : expectedExtensions)
     {
-        bool found =
-            std::find_if(properties.begin(), properties.end(),
-                         [&](VkExtensionProperties const &properties) {
-                             return Jnrlib::iequals(it.name.c_str(),
-                                                    properties.extensionName);
-                         }) != properties.end();
+        bool found = std::find_if(properties.begin(), properties.end(), [&](VkExtensionProperties const &properties) {
+                         return Jnrlib::iequals(it.name.c_str(), properties.extensionName);
+                     }) != properties.end();
 
         if (it.mandatory)
         {
-            ThrowIfFailed(found, "Could not find mandatory extension ",
-                          it.name);
+            ThrowIfFailed(found, "Could not find mandatory extension ", it.name);
         }
         else
         {
@@ -768,16 +703,22 @@ Renderer::ExtensionsOutput Renderer::HandleEnabledDeviceExtensions(
             }
         }
 
-        if (found && strcmp(it.name.c_str(),
-                            VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME) == 0)
+        if (found && strcmp(it.name.c_str(), VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME) == 0)
         {
             VkPhysicalDeviceDynamicRenderingFeaturesKHR dynamicRendering{};
-            dynamicRendering.sType =
-                VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES_KHR;
+            dynamicRendering.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES_KHR;
             dynamicRendering.dynamicRendering = VK_TRUE;
 
             extensions.dynamicRendering = dynamicRendering;
             mSupportsDynamicRendering = true;
+        }
+        else if (found && strcmp(it.name.c_str(), VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME) == 0)
+        {
+            VkPhysicalDeviceSynchronization2FeaturesKHR synchronization2 = {};
+            synchronization2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES_KHR;
+            synchronization2.synchronization2 = VK_TRUE;
+
+            extensions.synchronization2 = synchronization2;
         }
 
         if (found)
@@ -802,8 +743,7 @@ VkPipelineLayout Renderer::GetEmptyPipelineLayout()
         layoutInfo.flags = 0;
     }
 
-    vkThrowIfFailed(jnrCreatePipelineLayout(mDevice, &layoutInfo, nullptr,
-                                            &mEmptyPipelineLayout));
+    vkThrowIfFailed(jnrCreatePipelineLayout(mDevice, &layoutInfo, nullptr, &mEmptyPipelineLayout));
 
     return mEmptyPipelineLayout;
 }
@@ -830,8 +770,7 @@ VkSampler Renderer::GetPointSampler()
         samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
         samplerInfo.unnormalizedCoordinates = VK_TRUE;
     }
-    vkThrowIfFailed(
-        jnrCreateSampler(mDevice, &samplerInfo, nullptr, &mPointSampler));
+    vkThrowIfFailed(jnrCreateSampler(mDevice, &samplerInfo, nullptr, &mPointSampler));
 
     return mPointSampler;
 }
@@ -856,8 +795,7 @@ VkSampler Renderer::GetFontSampler()
         samplerInfo.maxAnisotropy = 1.f;
         samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
     }
-    vkThrowIfFailed(
-        jnrCreateSampler(mDevice, &samplerInfo, nullptr, &mFontSampler));
+    vkThrowIfFailed(jnrCreateSampler(mDevice, &samplerInfo, nullptr, &mFontSampler));
 
     return mFontSampler;
 }
@@ -883,8 +821,7 @@ VkPipelineCache Vulkan::Renderer::GetPipelineCache()
         cacheInfo.pInitialData = bytes.data();
     }
 
-    vkThrowIfFailed(
-        jnrCreatePipelineCache(mDevice, &cacheInfo, nullptr, &mPipelineCache));
+    vkThrowIfFailed(jnrCreatePipelineCache(mDevice, &cacheInfo, nullptr, &mPipelineCache));
 
     return mPipelineCache;
 }
@@ -917,16 +854,13 @@ VkExtent2D Renderer::GetBackbufferExtent()
 u32 Renderer::AcquireNextImage(GPUSynchronizationObject const &syncObject)
 {
     u32 imageIndex = 0;
-    vkThrowIfFailed(jnrAcquireNextImageKHR(mDevice, mSwapchain, UINT64_MAX,
-                                           syncObject, VK_NULL_HANDLE,
-                                           &imageIndex));
+    vkThrowIfFailed(jnrAcquireNextImageKHR(mDevice, mSwapchain, UINT64_MAX, syncObject, VK_NULL_HANDLE, &imageIndex));
     return imageIndex;
 }
 
 VkImageView Renderer::GetSwapchainImageView(u32 index)
 {
-    ThrowIfFailed(index >= 0 && index < mSwapchainImageViews.size(),
-                  "Invalid image view requested");
+    ThrowIfFailed(index >= 0 && index < mSwapchainImageViews.size(), "Invalid image view requested");
     return mSwapchainImageViews[index];
 }
 

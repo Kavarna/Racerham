@@ -5,7 +5,9 @@
 #include "Check.h"
 #include "Gameplay/Components/Base.h"
 #include "Gameplay/Components/Mesh.h"
+#include "Gameplay/Components/Renderable.h"
 #include "Gameplay/Components/Update.h"
+#include "Gameplay/Managers/MaterialManager.h"
 #include "Renderer/ShaderStructs.h"
 #include "Renderer/Vulkan/CommandList.h"
 #include "Utils/Constants.h"
@@ -31,10 +33,11 @@ void RenderSystem::StateInit()
         mDescriptorSet.AddStorageBuffer(0, 1);
         mDescriptorSet.AddInputBuffer(1, 1);
         mDescriptorSet.AddInputBuffer(2, 1);
+        mDescriptorSet.AddStorageBuffer(3, 1);
         mDescriptorSet.Bake(Constants::MAX_IN_FLIGHT_FRAMES);
     }
     {
-        mRootSignature.AddPushRange<u32>(0, 1);
+        mRootSignature.AddPushRange<BasicPushConstant>(0, 1);
         mRootSignature.AddDescriptorSet(&mDescriptorSet);
     }
     mRootSignature.Bake();
@@ -87,8 +90,8 @@ void RenderSystem::OnResize()
         blendState.attachmentCount = 1;
         blendState.pAttachments = &attachmentInfo;
     }
-    auto vertexPositionAttributeDescription = VertexPositionNormal::GetInputAttributeDescription();
-    auto vertexPositionBindingDescription = VertexPositionNormal::GetInputBindingDescription();
+    auto vertexPositionAttributeDescription = VertexPositionNormalTexture::GetInputAttributeDescription();
+    auto vertexPositionBindingDescription = VertexPositionNormalTexture::GetInputBindingDescription();
     {
         auto &vertexInput = mPipeline.GetVertexInputStateCreateInfo();
         vertexInput.vertexAttributeDescriptionCount = (u32)vertexPositionAttributeDescription.size();
@@ -153,10 +156,12 @@ void RenderSystem::Render(Vulkan::CommandList &cmdList, u32 currentFrameIndex, e
         /* TODO: To research if recording everything in a secondary command
          * buffer and just executing that instead of re-recording makes sense */
 
+        auto materialManager = Managers::MaterialManager::Get();
         mDescriptorSet.SetActiveInstance(currentFrameIndex);
         mDescriptorSet.BindStorageBuffer(mWorldBuffer, 0);
         mDescriptorSet.BindInputBuffer(mPerFrameBuffer, 1);
         mDescriptorSet.BindInputBuffer(mPerSceneBuffer, 2);
+        mDescriptorSet.BindStorageBuffer(materialManager->GetMaterialBuffer(), 3);
     }
 
     cmdList.BindVertexBuffer(*mVertexBuffer, 0);
@@ -164,11 +169,11 @@ void RenderSystem::Render(Vulkan::CommandList &cmdList, u32 currentFrameIndex, e
     cmdList.BindPipeline(mPipeline);
     cmdList.BindDescriptorSet(mDescriptorSet, currentFrameIndex, mRootSignature);
 
-    auto meshes = registry.view<const Components::Update, const Components::Mesh>();
-    for (auto const &[entity, update, mesh] : meshes.each())
+    auto meshes = registry.view<const Components::Update, const Components::Mesh, const Components::Renderable>();
+    for (auto const &[entity, update, mesh, render] : meshes.each())
     {
-        u32 index = update.bufferIndex;
-        cmdList.BindPushRange<u32>(mRootSignature, 0, 1, &index);
+        BasicPushConstant pushConstant{.objectIndex = update.bufferIndex, .materialIndex = render.materialIndex};
+        cmdList.BindPushRange<BasicPushConstant>(mRootSignature, 0, 1, &pushConstant);
         cmdList.DrawIndexedInstanced(mesh.indices.indexCount, mesh.indices.firstIndex, mesh.indices.firstVertex);
     }
 }

@@ -60,7 +60,7 @@ private:
 private:
     void BakeRenderingBuffers(Vulkan::CommandList &initCommandList);
 
-    Entity *AddTestEntity(std::string_view name);
+    Entity *AddTestEntity(std::string_view name, Vulkan::CommandList &initCommandList);
     Entity *AddGround();
 
 private:
@@ -81,7 +81,7 @@ private:
 
     Vulkan::Buffer mGlobalVertexBuffer;
     Vulkan::Buffer mGlobalIndexBuffer;
-    std::vector<VertexPositionNormal> mStagedVertexBuffer;
+    std::vector<VertexPositionNormalTexture> mStagedVertexBuffer;
     std::vector<u32> mStagedIndexBuffer;
 
     Systems::UpdateFrame mUpdateFrameSystem;
@@ -98,5 +98,5 @@ private:
     /* TODO: Ideally merge these two into a single class */
     entt::registry mRegistry;
     std::vector<Entity *> mEntities;
-    MemoryArena<1024, Entity> mEntityArena;
+    MemoryArena<8, Entity> mEntityArena;
 };

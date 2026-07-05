@@ -22,7 +22,7 @@ memory_allocator = dependency('vulkan-memory-allocator')
 glm = dependency('glm')
 entt = dependency('entt')
 
-common_include_directories = ['Jnrlib', 'src']
+common_include_directories = ['Jnrlib', 'src', 'external']
 client_include_directories = [common_include_directories]
 
 jnrlib_srcs = [
@@ -34,6 +34,7 @@ game_srcs = [
   'src/Gameplay/Entity.cpp',
   'src/Gameplay/Game.cpp',
   'src/Gameplay/Camera.cpp',
+  'src/Gameplay/Managers/MaterialManager.cpp',
   'src/Gameplay/Systems/BasicRendering.cpp',
   'src/Gameplay/Systems/Physics.cpp',
   'src/main.cpp',
@@ -111,3 +112,19 @@ if buildtype == 'debug'
   endif
 
 endif
+
+#  ~~~~ Resources ~~~~
+resources_directory = bin_directory / 'Resources'
+
+resources = [
+  'Resources/signature.jpg'
+]
+
+foreach resource_file : resources
+
+  install_data(
+    resource_file,
+    install_dir: resources_directory,
+  )
+
+endforeach

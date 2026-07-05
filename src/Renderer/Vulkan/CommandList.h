@@ -46,12 +46,9 @@ public:
             std::swap(mCommandBuffers, rhs.mCommandBuffers);
             std::swap(mLayoutTracker, rhs.mLayoutTracker);
             std::swap(mMemoryTracker, rhs.mMemoryTracker);
-            std::swap(mBackbufferAvailableSyncIndex,
-                      rhs.mBackbufferAvailableSyncIndex);
-            std::swap(mRenderingFinishedSyncIndex,
-                      rhs.mRenderingFinishedSyncIndex);
-            std::swap(mGPUSynchronizationObjects,
-                      rhs.mGPUSynchronizationObjects);
+            std::swap(mBackbufferAvailableSyncIndex, rhs.mBackbufferAvailableSyncIndex);
+            std::swap(mRenderingFinishedSyncIndex, rhs.mRenderingFinishedSyncIndex);
+            std::swap(mGPUSynchronizationObjects, rhs.mGPUSynchronizationObjects);
             std::swap(mImageIndex, rhs.mImageIndex);
         }
 
@@ -78,17 +75,14 @@ public:
     void End();
 
     void CopyBuffer(Vulkan::Buffer &dst, Vulkan::Buffer const &src);
-    void CopyBuffer(Vulkan::Buffer &dst, u32 dstOffset,
-                    Vulkan::Buffer const &src);
-    void CopyBuffer(Vulkan::Buffer &dst, u32 dstOffset,
-                    Vulkan::Buffer const &src, u32 srcOffset);
+    void CopyBuffer(Vulkan::Buffer &dst, u32 dstOffset, Vulkan::Buffer const &src);
+    void CopyBuffer(Vulkan::Buffer &dst, u32 dstOffset, Vulkan::Buffer const &src, u32 srcOffset);
 
     void BindVertexBuffer(Vulkan::Buffer const &buffer, u32 firstIndex);
     void BindIndexBuffer(Vulkan::Buffer const &buffer);
 
     void BindPipeline(Pipeline &pipeline);
-    void BindDescriptorSet(DescriptorSet &set, u32 descriptorSetInstance,
-                           RootSignature &rootSignature);
+    void BindDescriptorSet(DescriptorSet &set, u32 descriptorSetInstance, RootSignature &rootSignature);
     void SetScissor(std::vector<VkRect2D> const &scissors);
     void SetViewports(std::vector<VkViewport> const &viewports);
     void Draw(u32 vertexCount, u32 firstVertex);
@@ -100,17 +94,13 @@ public:
     void CopyWholeBufferToImage(Image *, Buffer *);
 
 #if USE_RENDERPASS
-    void BeginRenderPassOnBackbuffer(RenderPass *rp,
-                                     std::vector<Framebuffer *> const &fb,
-                                     float const *clearColor);
+    void BeginRenderPassOnBackbuffer(RenderPass *rp, std::vector<Framebuffer *> const &fb, float const *clearColor);
     void EndRenderPass();
 
 #endif /* USE_RENDERPASS */
 
-    void BeginRenderingOnBackbuffer(float const backgroundColor[4],
-                                    Image *depth, bool useStencil);
-    void BeginRenderingOnImage(Image *img, float const backgroundColor[4],
-                               Image *depth, bool useStencil);
+    void BeginRenderingOnBackbuffer(float const backgroundColor[4], Image *depth, bool useStencil);
+    void BeginRenderingOnImage(Image *img, float const backgroundColor[4], Image *depth, bool useStencil);
     void EndRendering();
 
     void AddLocalBuffer(Buffer &&buffer);
@@ -120,14 +110,18 @@ public:
     void SubmitToScreen(CPUSynchronizationObject const &signalWhenFinished);
     void SubmitAndWait();
 
+    /* TODO JNR: Should be done automagically when SubmitToScreen happens; but I'll leave it like this for now */
+    void ManuallyFlushMemory()
+    {
+        mMemoryTracker.Flush();
+    }
+
 public:
     template <typename T>
-    void BindPushRange(RootSignature &rootSignature, u32 offset, u32 count,
-                       T const *data,
+    void BindPushRange(RootSignature &rootSignature, u32 offset, u32 count, T const *data,
                        VkShaderStageFlags stages = VK_SHADER_STAGE_ALL)
     {
-        jnrCmdPushConstants(mCommandBuffers[mActiveCommandIndex],
-                            rootSignature.mPipelineLayout, stages, offset,
+        jnrCmdPushConstants(mCommandBuffers[mActiveCommandIndex], rootSignature.mPipelineLayout, stages, offset,
                             sizeof(T) * count, data);
     }
 

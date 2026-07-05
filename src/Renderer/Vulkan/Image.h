@@ -8,8 +8,7 @@ namespace Vulkan
 class ImageView
 {
 public:
-    ImageView(VkImageView imageView, VkImageAspectFlags aspect,
-              VkImageLayout mLayout)
+    ImageView(VkImageView imageView, VkImageAspectFlags aspect, VkImageLayout mLayout)
         : mImageView(imageView), mAspectFlags(aspect)
     {
     }
