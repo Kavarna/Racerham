@@ -35,6 +35,7 @@ game_srcs = [
   'src/Gameplay/Game.cpp',
   'src/Gameplay/Camera.cpp',
   'src/Gameplay/Managers/MaterialManager.cpp',
+  'src/Gameplay/Managers/GeometryManager.cpp',
   'src/Gameplay/Systems/BasicRendering.cpp',
   'src/Gameplay/Systems/Physics.cpp',
   'src/main.cpp',

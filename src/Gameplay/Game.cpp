@@ -9,6 +9,7 @@
 #include "Gameplay/Components/Renderable.h"
 #include "Gameplay/Components/RigidBody.h"
 #include "Gameplay/Components/Update.h"
+#include "Gameplay/Managers/GeometryManager.h"
 #include "Gameplay/Managers/MaterialManager.h"
 #include "Gameplay/PhysicsDebugDraw.h"
 #include "Gameplay/Systems/BasicRendering.h"
@@ -54,47 +55,17 @@ Game::~Game()
 
 void Game::InitScene(Vulkan::CommandList &initCommandList)
 {
+    auto *geometryManager = Managers::GeometryManager::Get();
     AddTestEntity("TestEntity1", initCommandList);
     AddGround(initCommandList);
-    BakeRenderingBuffers(initCommandList);
+    geometryManager->Flush(initCommandList);
+    mBasicRenderSystem.SetRenderingBuffers(&geometryManager->GetVertexBuffer(), &geometryManager->GetIndexBuffer());
 }
 
 void Game::InitSystems(Vulkan::CommandList &initCommandList)
 {
     mBasicRenderSystem.SetDirectionalLight(initCommandList, glm::vec3(1.0f, 1.0f, 0.0f), glm::vec4(1.0f),
                                            glm::vec4(0.2f));
-}
-
-void Game::BakeRenderingBuffers(Vulkan::CommandList &initCommandList)
-{
-    /* Create staged buffers and copy data into them */
-    Vulkan::Buffer stagingVertexBuffer =
-        Vulkan::Buffer(sizeof(decltype(mStagedVertexBuffer)::value_type), mStagedVertexBuffer.size(),
-                       VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-                       VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT);
-    stagingVertexBuffer.Copy(mStagedVertexBuffer.data());
-
-    Vulkan::Buffer stagingIndexBuffer = Vulkan::Buffer(
-        sizeof(u32), mStagedIndexBuffer.size(), VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-        VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT);
-    stagingIndexBuffer.Copy(mStagedIndexBuffer.data());
-
-    /* Create vertex & index buffer */
-    mGlobalVertexBuffer = Vulkan::Buffer(sizeof(decltype(mStagedVertexBuffer)::value_type), mStagedVertexBuffer.size(),
-                                         VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
-
-    mGlobalIndexBuffer = Vulkan::Buffer(sizeof(u32), mStagedIndexBuffer.size(),
-                                        VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
-
-    /* Perfom copy from staged buffer to actual buffers */
-    initCommandList.CopyBuffer(mGlobalVertexBuffer, stagingVertexBuffer);
-    initCommandList.CopyBuffer(mGlobalIndexBuffer, stagingIndexBuffer);
-
-    /* Save temporary buffers in order to safely delete them later */
-    initCommandList.AddLocalBuffer(std::move(stagingVertexBuffer));
-    initCommandList.AddLocalBuffer(std::move(stagingIndexBuffer));
-
-    mBasicRenderSystem.SetRenderingBuffers(&mGlobalVertexBuffer, &mGlobalIndexBuffer);
 }
 
 void Game::InitSizeDependentResources()
@@ -123,122 +94,6 @@ void Game::OnResize()
     InitSizeDependentResources();
 }
 
-Components::Mesh Game::InitGeometry(std::string_view path)
-{
-    if (path == "quad")
-    {
-        static bool initialized = false;
-        static Components::Mesh mesh = {};
-        if (initialized)
-        {
-            return mesh;
-        }
-
-        u32 firstVertex = (u32)mStagedVertexBuffer.size();
-        u32 firstIndex = (u32)mStagedIndexBuffer.size();
-
-        mStagedVertexBuffer.reserve(mStagedVertexBuffer.size() + 4);
-        mStagedIndexBuffer.reserve(mStagedIndexBuffer.size() + 6);
-
-        mStagedVertexBuffer.emplace_back(-1.0f, 1.0f, 0.0f, 0.0f, 0.0f, -1.0f);
-        mStagedVertexBuffer.emplace_back(1.0f, 1.0f, 0.0f, 0.0f, 0.0f, -1.0f);
-        mStagedVertexBuffer.emplace_back(1.0f, -1.0f, 0.0f, 0.0f, 0.0f, -1.0f);
-        mStagedVertexBuffer.emplace_back(-1.0f, -1.0f, 0.0f, 0.0f, 0.0f, -1.0f);
-        mStagedIndexBuffer.emplace_back(0);
-        mStagedIndexBuffer.emplace_back(1);
-        mStagedIndexBuffer.emplace_back(2);
-        mStagedIndexBuffer.emplace_back(0);
-        mStagedIndexBuffer.emplace_back(2);
-        mStagedIndexBuffer.emplace_back(3);
-
-        mesh.path = path;
-        mesh.indices.firstIndex = firstIndex;
-        mesh.indices.firstVertex = firstVertex;
-        mesh.indices.indexCount = 6;
-        mesh.indices.vertexCount = 3;
-
-        initialized = true;
-        return mesh;
-    }
-    else if (path == "cube")
-    {
-        static bool initialized = false;
-        static Components::Mesh mesh = {};
-        if (initialized)
-        {
-            return mesh;
-        }
-
-        u32 firstVertex = (u32)mStagedVertexBuffer.size();
-        u32 firstIndex = (u32)mStagedIndexBuffer.size();
-        constexpr u32 vertexCount = 24;
-        constexpr u32 indexCount = 36;
-
-        mStagedVertexBuffer.reserve(mStagedVertexBuffer.size() + vertexCount);
-        mStagedIndexBuffer.reserve(mStagedIndexBuffer.size() + indexCount);
-
-        // Define cube vertices (position + normal)
-        // -Z (Back)
-        mStagedVertexBuffer.emplace_back(-1.0f, -1.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f);
-        mStagedVertexBuffer.emplace_back(1.0f, -1.0f, -1.0f, 0.0f, 0.0f, -1.0f, 1.0f, 0.0f);
-        mStagedVertexBuffer.emplace_back(1.0f, 1.0f, -1.0f, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f);
-        mStagedVertexBuffer.emplace_back(-1.0f, 1.0f, -1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 1.0f);
-
-        // +Z (Front)
-        mStagedVertexBuffer.emplace_back(-1.0f, -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
-        mStagedVertexBuffer.emplace_back(1.0f, -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f);
-        mStagedVertexBuffer.emplace_back(1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
-        mStagedVertexBuffer.emplace_back(-1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f);
-
-        // -Y (Bottom)
-        mStagedVertexBuffer.emplace_back(-1.0f, -1.0f, -1.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f);
-        mStagedVertexBuffer.emplace_back(1.0f, -1.0f, -1.0f, 0.0f, -1.0f, 0.0f, 1.0f, 0.0f);
-        mStagedVertexBuffer.emplace_back(1.0f, -1.0f, 1.0f, 0.0f, -1.0f, 0.0f, 1.0f, 1.0f);
-        mStagedVertexBuffer.emplace_back(-1.0f, -1.0f, 1.0f, 0.0f, -1.0f, 0.0f, 0.0f, 1.0f);
-
-        // +Y (Top)
-        mStagedVertexBuffer.emplace_back(-1.0f, 1.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f);
-        mStagedVertexBuffer.emplace_back(1.0f, 1.0f, -1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f);
-        mStagedVertexBuffer.emplace_back(1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f);
-        mStagedVertexBuffer.emplace_back(-1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f);
-
-        // -X (Left)
-        mStagedVertexBuffer.emplace_back(-1.0f, -1.0f, -1.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-        mStagedVertexBuffer.emplace_back(-1.0f, 1.0f, -1.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f);
-        mStagedVertexBuffer.emplace_back(-1.0f, 1.0f, 1.0f, -1.0f, 0.0f, 0.0f, 1.0f, 1.0f);
-        mStagedVertexBuffer.emplace_back(-1.0f, -1.0f, 1.0f, -1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-
-        // +X (Right)
-        mStagedVertexBuffer.emplace_back(1.0f, -1.0f, -1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-        mStagedVertexBuffer.emplace_back(1.0f, 1.0f, -1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f);
-        mStagedVertexBuffer.emplace_back(1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f);
-        mStagedVertexBuffer.emplace_back(1.0f, -1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-
-        u32 indices[] = {
-            0,  1,  2,  0,  2,  3,  // back
-            4,  5,  6,  4,  6,  7,  // front
-            8,  9,  10, 8,  10, 11, // bottom
-            12, 13, 14, 12, 14, 15, // top
-            16, 17, 18, 16, 18, 19, // left
-            20, 21, 22, 20, 22, 23  // right
-        };
-        mStagedIndexBuffer.insert(mStagedIndexBuffer.end(), std::begin(indices), std::end(indices));
-
-        mesh.path = path;
-        mesh.indices.firstIndex = firstIndex;
-        mesh.indices.firstVertex = firstVertex;
-        mesh.indices.indexCount = indexCount;
-        mesh.indices.vertexCount = vertexCount;
-
-        initialized = true;
-        return mesh;
-    }
-
-    /* Very javaeque of me */
-    throw Jnrlib::Exceptions::JNRException(Format("Could not find mesh for path ", path));
-    return {};
-}
-
 Entity *Game::AddTestEntity(std::string_view name, Vulkan::CommandList &initCommandList)
 {
     auto materialManager = Managers::MaterialManager::Get();
@@ -250,10 +105,11 @@ Entity *Game::AddTestEntity(std::string_view name, Vulkan::CommandList &initComm
     }
     u32 materialIndex = materialManager->AddMaterial("white", std::move(whiteMaterial));
 
+    auto geometryManager = Managers::GeometryManager::Get();
     Entity *entity = mEntityArena.Allocate(1, mRegistry.create(), mRegistry);
 
     glm::mat4x4 world = glm::identity<glm::mat4x4>();
-    world = glm::translate(world, glm::vec3(0.0f, 50.0f, 0.0f));
+    world = glm::translate(world, glm::vec3(0.0f, 21.0f, -99.0f));
     entity->AddComponent(Components::Base{
         .world = world, .name = std::string(name), .inverseWorld = glm::inverse(world), .entityPtr = entity});
     entity->AddComponent(
@@ -261,7 +117,7 @@ Entity *Game::AddTestEntity(std::string_view name, Vulkan::CommandList &initComm
     mRegistry.on_update<Components::Base>().connect<&Entity::UpdateBase>(entity);
     entity->UpdateBase();
 
-    entity->AddComponent(InitGeometry("cube"));
+    entity->AddComponent(geometryManager->InitCube());
     entity->AddComponent(mPhysicsSystem.CreateRigidBody(entity->GetComponent<Components::Base>(),
                                                         entity->GetComponent<Components::Mesh>(), 1.0f));
     entity->AddComponent(Components::Renderable{.materialIndex = materialIndex});
@@ -281,7 +137,11 @@ Entity *Game::AddGround(Vulkan::CommandList &initCommandList)
         greenMaterial.textureIndex = image;
     }
     u32 materialIndex = materialManager->AddMaterial("green", std::move(greenMaterial));
+    Managers::MaterialManager::Material bridgeMaterial;
+    bridgeMaterial.color = glm::vec4(0.42f, 0.19f, 0.07f, 1.0f);
+    u32 bridgeMaterialIndex = materialManager->AddMaterial("bridge_wood", std::move(bridgeMaterial));
 
+    auto geometryManager = Managers::GeometryManager::Get();
     Entity *entity = mEntityArena.Allocate(1, mRegistry.create(), mRegistry);
 
     glm::mat4x4 world = glm::identity<glm::mat4x4>();
@@ -293,11 +153,13 @@ Entity *Game::AddGround(Vulkan::CommandList &initCommandList)
     mRegistry.on_update<Components::Base>().connect<&Entity::UpdateBase>(entity);
     entity->UpdateBase();
 
-    entity->AddComponent(InitTerrainGeometry());
-    static auto terrain = LoadTerrainHeightmap();
+    auto terrainMeshComponent = geometryManager->Init("terrain", "terrain_heightmap.png");
+    auto terrainData = reinterpret_cast<Managers::GeometryManager::TerrainData *>(
+        geometryManager->GetMeshAdditionalData("terrain", "terrain_heightmap.png"));
+    entity->AddComponent(terrainMeshComponent);
     entity->AddComponent(mPhysicsSystem.CreateHeightfieldRigidBody(
-        entity->GetComponent<Components::Base>(), (int)terrain.width, (int)terrain.height, terrain.samples.data(),
-        terrain.minHeight, terrain.maxHeight, 3.0f, 3.0f));
+        entity->GetComponent<Components::Base>(), (int)terrainData->width, (int)terrainData->height,
+        terrainData->samples.data(), terrainData->minHeight, terrainData->maxHeight, 3.0f, 3.0f));
     entity->AddComponent(Components::Renderable{.materialIndex = materialIndex});
 
     mEntities.push_back(entity);
@@ -308,84 +170,61 @@ Entity *Game::AddGround(Vulkan::CommandList &initCommandList)
     glm::mat4x4 secondWorld = glm::identity<glm::mat4x4>();
     secondWorld = glm::translate(secondWorld, glm::vec3(96.0f, 0.0f, -102.0f));
     secondWorld = glm::rotate(secondWorld, glm::pi<float>(), glm::vec3(0.0f, 1.0f, 0.0f));
-    second->AddComponent(Components::Base{.world = secondWorld, .name = std::string("GroundRotated"),
-                                          .inverseWorld = glm::inverse(secondWorld), .entityPtr = second});
-    second->AddComponent(Components::Update{.dirtyFrames = Constants::MAX_IN_FLIGHT_FRAMES,
-                                            .bufferIndex = (u32)mEntities.size()});
+    second->AddComponent(Components::Base{.world = secondWorld,
+                                          .name = std::string("GroundRotated"),
+                                          .inverseWorld = glm::inverse(secondWorld),
+                                          .entityPtr = second});
+    second->AddComponent(
+        Components::Update{.dirtyFrames = Constants::MAX_IN_FLIGHT_FRAMES, .bufferIndex = (u32)mEntities.size()});
     mRegistry.on_update<Components::Base>().connect<&Entity::UpdateBase>(second);
     second->UpdateBase();
-    second->AddComponent(InitTerrainGeometry());
+    second->AddComponent(Managers::GeometryManager::Get()->Init("terrain", "terrain_heightmap.png"));
     second->AddComponent(mPhysicsSystem.CreateHeightfieldRigidBody(
-        second->GetComponent<Components::Base>(), (int)terrain.width, (int)terrain.height, terrain.samples.data(),
-        terrain.minHeight, terrain.maxHeight, 3.0f, 3.0f, true));
+        second->GetComponent<Components::Base>(), (int)terrainData->width, (int)terrainData->height,
+        terrainData->samples.data(), terrainData->minHeight, terrainData->maxHeight, 3.0f, 3.0f, true));
     second->AddComponent(Components::Renderable{.materialIndex = materialIndex});
     mEntities.push_back(second);
 
+    constexpr u32 plankCount = 10;
+    constexpr float flatEdgeHeight = (128.0f / 255.0f) * 12.0f * 3.0f;
+    constexpr float plankLength = 0.6f;
+    constexpr float plankHalfLength = plankLength * 0.5f;
+    std::array<Components::RigidBody, plankCount> plankBodies{};
+    for (u32 i = 0; i < plankCount; ++i)
+    {
+        Entity *plank = mEntityArena.Allocate(1, mRegistry.create(), mRegistry);
+        float z = -96.0f - (i + 0.5f) * plankLength;
+        glm::mat4x4 plankWorld = glm::identity<glm::mat4x4>();
+        plankWorld = glm::translate(plankWorld, glm::vec3(0.0f, flatEdgeHeight - 0.2f, z));
+        plankWorld = glm::scale(plankWorld, glm::vec3(8.0f, 0.2f, plankHalfLength - 0.02f));
+        plank->AddComponent(Components::Base{.world = plankWorld,
+                                             .name = std::string("BridgePlank") + std::to_string(i),
+                                             .inverseWorld = glm::inverse(plankWorld),
+                                             .entityPtr = plank});
+        plank->AddComponent(
+            Components::Update{.dirtyFrames = Constants::MAX_IN_FLIGHT_FRAMES, .bufferIndex = (u32)mEntities.size()});
+        mRegistry.on_update<Components::Base>().connect<&Entity::UpdateBase>(plank);
+        plank->UpdateBase();
+        plank->AddComponent(geometryManager->InitCube());
+        float mass = (i == 0 || i + 1 == plankCount) ? 0.0f : 2.0f;
+        plankBodies[i] = mPhysicsSystem.CreateRigidBody(plank->GetComponent<Components::Base>(),
+                                                        plank->GetComponent<Components::Mesh>(), mass);
+        plank->AddComponent(plankBodies[i]);
+        plank->AddComponent(Components::Renderable{.materialIndex = bridgeMaterialIndex});
+        mEntities.push_back(plank);
+        if (i > 0)
+        {
+            mPhysicsSystem.ConnectPointToPoint(plankBodies[i - 1], btVector3(6.5f, 0.0f, -plankHalfLength),
+                                               plankBodies[i], btVector3(6.5f, 0.0f, plankHalfLength));
+            mPhysicsSystem.ConnectPointToPoint(plankBodies[i - 1], btVector3(-6.5f, 0.0f, -plankHalfLength),
+                                               plankBodies[i], btVector3(-6.5f, 0.0f, plankHalfLength));
+        }
+    }
     return mEntities.back();
-}
-
-Components::Mesh Game::InitTerrainGeometry()
-{
-    auto terrain = LoadTerrainHeightmap();
-    constexpr float terrainSpacing = 3.0f;
-    constexpr float terrainHeightScale = 3.0f;
-    u32 width = terrain.width;
-    u32 height = terrain.height;
-    Components::Mesh mesh{};
-    mesh.path = "terrain";
-    mesh.indices.firstVertex = (u32)mStagedVertexBuffer.size();
-    mesh.indices.firstIndex = (u32)mStagedIndexBuffer.size();
-    mesh.indices.vertexCount = width * height;
-    mesh.indices.indexCount = (width - 1) * (height - 1) * 6;
-    mStagedVertexBuffer.reserve(mStagedVertexBuffer.size() + mesh.indices.vertexCount);
-    mStagedIndexBuffer.reserve(mStagedIndexBuffer.size() + mesh.indices.indexCount);
-    for (u32 z = 0; z < height; ++z)
-    {
-        for (u32 x = 0; x < width; ++x)
-        {
-            auto sample = [&](int sx, int sz) {
-                sx = glm::clamp(sx, 0, (int)width - 1);
-                sz = glm::clamp(sz, 0, (int)height - 1);
-                return terrain.samples[sz * width + sx] * terrainHeightScale;
-            };
-            float h = terrain.samples[z * width + x] * terrainHeightScale;
-            glm::vec3 normal = glm::normalize(glm::vec3(sample((int)x - 1, (int)z) - sample((int)x + 1, (int)z), 2.0f,
-                                                        sample((int)x, (int)z - 1) - sample((int)x, (int)z + 1)));
-            mStagedVertexBuffer.emplace_back((float)x * terrainSpacing, h, (float)z * terrainSpacing, normal.x,
-                                             normal.y, normal.z, (float)x / 8.0f, (float)z / 8.0f);
-        }
-    }
-    for (u32 z = 0; z < height - 1; ++z)
-    {
-        for (u32 x = 0; x < width - 1; ++x)
-        {
-            u32 a = z * width + x;
-            u32 b = a + 1;
-            u32 c = a + width;
-            u32 d = c + 1;
-            mStagedIndexBuffer.insert(mStagedIndexBuffer.end(), {a, b, c, b, d, c});
-        }
-    }
-    return mesh;
-}
-
-Game::TerrainData Game::LoadTerrainHeightmap()
-{
-    int width = 0, height = 0, channels = 0;
-    auto path = Jnrlib::ResolvePath("terrain_heightmap.png").string();
-    stbi_uc *pixels = stbi_load(path.c_str(), &width, &height, &channels, 1);
-    ThrowIfFailed(pixels != nullptr, "Unable to load terrain heightmap ", path);
-    TerrainData terrain{(u32)width, (u32)height, 0.0f, 12.0f, {}};
-    terrain.samples.resize((size_t)width * (size_t)height);
-    for (size_t i = 0; i < terrain.samples.size(); ++i)
-        terrain.samples[i] = (pixels[i] / 255.0f) * (terrain.maxHeight - terrain.minHeight);
-    stbi_image_free(pixels);
-    return terrain;
 }
 
 void Game::Update(float dt)
 {
-    auto &perFrameResources = mPerFrameResources[mCurrentFrame];
     auto *application = Application::Get();
 
     static float totalTime = 0.0f;
@@ -428,6 +267,18 @@ void Game::Update(float dt)
         rigidBody.rigidBody->setAngularVelocity(spin);
     }
     spaceWasPressed = spaceIsPressed;
+
+    constexpr size_t middleBridgePlankIndex = 3 + 10 / 2;
+    auto &middleBridgeBody = mEntities[middleBridgePlankIndex]->GetComponent<Components::RigidBody>();
+    if (application->IsKeyPressed(GLFW_KEY_COMMA))
+    {
+        middleBridgeBody.rigidBody->activate(true);
+        middleBridgeBody.rigidBody->applyCentralImpulse(btVector3(0.0f, 1.0f, 0.0f));
+    }
+    else
+    {
+        middleBridgeBody.rigidBody->clearForces();
+    }
 
     auto mouseMovement = application->GetMouseRelativePosition();
     mCamera.Pitch(mouseMovement.y);

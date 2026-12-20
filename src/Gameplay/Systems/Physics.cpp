@@ -30,6 +30,9 @@ Physics::Physics()
 
 Physics::~Physics()
 {
+    for (auto const &constraint : mConstraints)
+        mWorld->removeConstraint(constraint.get());
+    mConstraints.clear();
     mWorld.reset();
     mDispatcher.reset();
 }
@@ -50,10 +53,6 @@ Components::RigidBody Physics::CreateRigidBody(Components::Base const &base, Com
     }
 
     btVector3 localInertia = btVector3(0.0f, 0.0f, 0.0f);
-    if (mass != 0.0f)
-    {
-        collisionShape->calculateLocalInertia(mass, localInertia);
-    }
 
     {
         glm::vec3 scale, translation, skew;
@@ -67,6 +66,8 @@ Components::RigidBody Physics::CreateRigidBody(Components::Base const &base, Com
         startTransform.setOrigin(btVector3(translation.x, translation.y, translation.z));
         collisionShape->setLocalScaling(btVector3(scale.x, scale.y, scale.z));
     }
+    if (mass != 0.0f)
+        collisionShape->calculateLocalInertia(mass, localInertia);
 
     std::unique_ptr<btDefaultMotionState> motionState = std::make_unique<btDefaultMotionState>(startTransform);
 
@@ -88,6 +89,15 @@ Components::RigidBody Physics::CreateRigidBody(Components::Base const &base, Com
     mDefaultMotionStates.emplace_back(std::move(motionState));
 
     return result;
+}
+
+void Physics::ConnectPointToPoint(Components::RigidBody const &bodyA, btVector3 const &pivotA,
+                                  Components::RigidBody const &bodyB, btVector3 const &pivotB)
+{
+    auto constraint = std::make_unique<btPoint2PointConstraint>(
+        *bodyA.rigidBody, *bodyB.rigidBody, pivotA, pivotB);
+    mWorld->addConstraint(constraint.get(), true);
+    mConstraints.emplace_back(std::move(constraint));
 }
 
 Components::RigidBody Physics::CreateHeightfieldRigidBody(Components::Base const &base, int width, int length,
@@ -148,7 +158,12 @@ void Physics::Update(float dt, entt::registry &registry)
             transform.getOpenGLMatrix(floatWorld);
 
             registry.patch<Components::Base>(entity,
-                                             [&](Components::Base &base) { base.world = glm::make_mat4(floatWorld); });
+                                             [&](Components::Base &base) {
+                                                 glm::mat4 world = glm::make_mat4(floatWorld);
+                                                 btVector3 const &bulletScale = rigidBody.collisionShape->getLocalScaling();
+                                                 glm::vec3 scale(bulletScale.x(), bulletScale.y(), bulletScale.z());
+                                                 base.world = world * glm::scale(glm::mat4(1.0f), scale);
+                                             });
         }
     }
 }

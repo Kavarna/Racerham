@@ -55,23 +55,9 @@ private:
     void InitSystems(Vulkan::CommandList &initCommandList);
     void InitSizeDependentResources();
 
-    Components::Mesh InitGeometry(std::string_view path);
-
 private:
-    void BakeRenderingBuffers(Vulkan::CommandList &initCommandList);
-
     Entity *AddTestEntity(std::string_view name, Vulkan::CommandList &initCommandList);
     Entity *AddGround(Vulkan::CommandList &initCommandList);
-    Components::Mesh InitTerrainGeometry();
-    struct TerrainData
-    {
-        u32 width;
-        u32 height;
-        float minHeight;
-        float maxHeight;
-        std::vector<float> samples;
-    };
-    static TerrainData LoadTerrainHeightmap();
 
 private:
     struct PerFrameResource
@@ -108,5 +94,5 @@ private:
     /* TODO: Ideally merge these two into a single class */
     entt::registry mRegistry;
     std::vector<Entity *> mEntities;
-    MemoryArena<8, Entity> mEntityArena;
+    MemoryArena<32, Entity> mEntityArena;
 };
