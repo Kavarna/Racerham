@@ -2,6 +2,7 @@
 
 #include "Check.h"
 #include "FileHelpers.h"
+#include "Gameplay/Managers/GeometryManager.h"
 #include "Gameplay/Managers/MaterialManager.h"
 #include "Renderer/Vulkan/CommandList.h"
 #include "Renderer/Vulkan/Renderer.h"
@@ -94,6 +95,10 @@ Vulkan::VulkanRendererInfo Application::GetRendererCreateInfo()
 
 glm::vec2 Application::GetMouseRelativePosition()
 {
+    if (mMouseNormalMode)
+    {
+        return glm::vec2(0, 0);
+    }
     static glm::vec2 mLastMousePosition = GetMousePosition();
     auto mousePosition = GetMousePosition();
     auto mouseMovement = mousePosition - mLastMousePosition;
@@ -122,7 +127,7 @@ void Application::Frame()
     }
     if (IsKeyPressed(GLFW_KEY_APOSTROPHE))
     {
-        SetMouseInputMode(true);
+        SetMouseInputMode(!mMouseNormalMode);
     }
 }
 
@@ -167,6 +172,7 @@ void Application::SetMouseInputMode(bool enable)
         if (glfwRawMouseMotionSupported())
             glfwSetInputMode(mWindow, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
     }
+    mMouseNormalMode = enable;
 }
 
 bool Application::IsMouseEnabled()
@@ -217,6 +223,7 @@ void Application::Destroy()
 
     /* Managers should live more than the actual game, but less than the renderer */
     Managers::MaterialManager::Destroy();
+    Managers::GeometryManager::Destroy();
 
     Vulkan::Renderer::Destroy();
     glfwDestroyWindow(mWindow);

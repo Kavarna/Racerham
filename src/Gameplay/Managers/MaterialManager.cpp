@@ -10,6 +10,8 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image/stb_image.h"
 
+static_assert(std::is_same_v<stbi_uc, unsigned char>, "Stbi changed!");
+
 namespace Managers
 {
 u32 MaterialManager::LoadImage(std::string_view path, Vulkan::CommandList &cmdList)
@@ -170,5 +172,20 @@ void MaterialManager::Bake(Vulkan::CommandList &cmdList)
         SHOWINFO("Clearing old images from atlas");
         mImages.clear();
     });
+}
+
+unsigned char *MaterialManager::ReadImage(std::string_view path, i32 &width, i32 &height, i32 &channels,
+                                          u32 desiredChannels)
+{
+    auto resolvedPath = Jnrlib::ResolvePath(path).string();
+    stbi_uc *pixels = stbi_load(resolvedPath.c_str(), &width, &height, &channels, desiredChannels);
+    ThrowIfFailed(pixels != nullptr, "Unable to load image from path ", path);
+
+    return pixels;
+}
+
+void MaterialManager::FreeImage(unsigned char *pixels)
+{
+    stbi_image_free(pixels);
 }
 } // namespace Managers

@@ -29,13 +29,16 @@ public:
     }
 
 public:
-    Components::RigidBody CreateRigidBody(Components::Base const &base,
-                                          Components::Mesh const &mesh,
-                                          float mass);
+    Components::RigidBody CreateRigidBody(Components::Base const &base, Components::Mesh const &mesh, float mass);
+    Components::RigidBody CreateHeightfieldRigidBody(Components::Base const &base, int width, int length,
+                                                     float const *heightData, float minHeight, float maxHeight,
+                                                     float horizontalScale, float verticalScale,
+                                                     bool rotate180Y = false);
+    void ConnectPointToPoint(Components::RigidBody const &bodyA, btVector3 const &pivotA,
+                             Components::RigidBody const &bodyB, btVector3 const &pivotB);
 
 private:
-    std::unique_ptr<btDefaultCollisionConfiguration>
-        mDefaultCollisionConfiguration;
+    std::unique_ptr<btDefaultCollisionConfiguration> mDefaultCollisionConfiguration;
     std::unique_ptr<btCollisionDispatcher> mDispatcher;
     std::unique_ptr<btBroadphaseInterface> mBroadphaseInterface;
     std::unique_ptr<btSequentialImpulseConstraintSolver> mSolver;
@@ -44,5 +47,6 @@ private:
     std::vector<std::unique_ptr<btRigidBody>> mRigidBodies;
     std::vector<std::unique_ptr<btCollisionShape>> mCollisionShapes;
     std::vector<std::unique_ptr<btDefaultMotionState>> mDefaultMotionStates;
+    std::vector<std::unique_ptr<btTypedConstraint>> mConstraints;
 };
 } // namespace Systems

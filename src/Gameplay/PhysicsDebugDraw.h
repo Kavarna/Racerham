@@ -47,8 +47,8 @@ public:
 
     virtual int getDebugMode() const override
     {
-        return 0;
-        return (1 << 16) - 1;
+        // return 0;
+        return DBG_DrawWireframe | DBG_DrawConstraints | DBG_DrawConstraintLimits;
     }
 
     virtual void clearLines() override

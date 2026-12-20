@@ -207,11 +207,6 @@ void CommandList::TransitionBackbufferTo(TransitionInfo const &transitionInfo)
                           nullptr, 0, nullptr, 1, &imageMemoryBarrier);
 
     mLayoutTracker.TransitionBackBufferImage(mImageIndex, transitionInfo.newLayout);
-
-    /*DSHOWINFO("[", (void *)mCommandBuffers[mActiveCommandIndex], "]
-       Transitioning backbuffer image ", mImageIndex, " from layout ",
-       string_VkImageLayout(imageMemoryBarrier.oldLayout), " to ",
-              string_VkImageLayout(imageMemoryBarrier.newLayout));*/
 }
 
 void CommandList::TransitionImageTo(Image *img, TransitionInfo const &transitionInfo)
@@ -336,11 +331,13 @@ void CommandList::EndRenderPass()
 
 #endif /* USE_RENDERPASS */
 
-void CommandList::BeginRenderingOnBackbuffer(float const backgroundColor[4], Image *depth, bool useStencil)
+void CommandList::BeginRenderingOnBackbuffer(float const backgroundColor[4], Image *depth, bool useStencil,
+                                             Image *multisampleColor)
 {
-    if (mBackbufferAvailableSyncIndex == -1)
+    if (mBackbufferAvailableSyncIndex == -1) [[unlikely]]
         mBackbufferAvailableSyncIndex = GetNewSyncObjectIndex();
 
+    /* TODO: Maybe batch all these transitions? */
     auto renderer = Renderer::Get();
     mImageIndex = renderer->AcquireNextImage(mGPUSynchronizationObjects[mBackbufferAvailableSyncIndex]);
     {
@@ -368,16 +365,34 @@ void CommandList::BeginRenderingOnBackbuffer(float const backgroundColor[4], Ima
         TransitionImageTo(depth, ti);
     }
 
+    if (multisampleColor)
+    {
+        TransitionInfo ti{};
+        ti.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        ti.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        ti.srcStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+        ti.dstStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+        TransitionImageTo(multisampleColor, ti);
+    }
+
     VkClearValue clearValue{};
     memcpy(clearValue.color.float32, backgroundColor, sizeof(float) * 4);
     VkRenderingAttachmentInfo colorAttachment{};
     {
         colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
         colorAttachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-        colorAttachment.imageView = renderer->GetSwapchainImageView(mImageIndex);
+        colorAttachment.imageView = multisampleColor
+                                        ? multisampleColor->GetImageView(VK_IMAGE_ASPECT_COLOR_BIT).GetView()
+                                        : renderer->GetSwapchainImageView(mImageIndex);
         colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
         colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
         colorAttachment.clearValue = clearValue;
+        if (multisampleColor)
+        {
+            colorAttachment.resolveMode = VK_RESOLVE_MODE_AVERAGE_BIT;
+            colorAttachment.resolveImageView = renderer->GetSwapchainImageView(mImageIndex);
+            colorAttachment.resolveImageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        }
     }
 
     VkImageAspectFlags depthAspectFlags = VK_IMAGE_ASPECT_DEPTH_BIT;

@@ -6,6 +6,7 @@
 #include "Singletone.h"
 
 #include <glm/glm.hpp>
+#include <string_view>
 
 namespace Managers
 {
@@ -44,6 +45,9 @@ public:
         mMaterials.emplace_back(std::move(mat));
         return materialIndex;
     }
+
+    static unsigned char *ReadImage(std::string_view path, i32 &width, i32 &height, i32 &channels, u32 desiredChannels);
+    static void FreeImage(unsigned char *);
 
 private:
     /* TODO Move these somewhere common with the shaders */

@@ -55,11 +55,7 @@ private:
     void InitSystems(Vulkan::CommandList &initCommandList);
     void InitSizeDependentResources();
 
-    Components::Mesh InitGeometry(std::string_view path);
-
 private:
-    void BakeRenderingBuffers(Vulkan::CommandList &initCommandList);
-
     Entity *AddTestEntity(std::string_view name, Vulkan::CommandList &initCommandList);
     Entity *AddGround(Vulkan::CommandList &initCommandList);
 
@@ -89,6 +85,7 @@ private:
     Systems::BasicRendering::RenderSystem mBasicRenderSystem;
 
     Vulkan::Image mDepthImage;
+    Vulkan::Image mMsaaColorImage;
 
     Camera mCamera;
 
@@ -98,5 +95,5 @@ private:
     /* TODO: Ideally merge these two into a single class */
     entt::registry mRegistry;
     std::vector<Entity *> mEntities;
-    MemoryArena<8, Entity> mEntityArena;
+    MemoryArena<32, Entity> mEntityArena;
 };

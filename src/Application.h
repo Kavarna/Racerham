@@ -45,6 +45,7 @@ private:
     GLFWwindow *mWindow;
 
     bool mMinimized = false;
+    bool mMouseNormalMode = false;
 
     u32 mWidth;
     u32 mHeight;

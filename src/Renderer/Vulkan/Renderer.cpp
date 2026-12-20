@@ -214,6 +214,20 @@ void Renderer::PickPhysicalDevice()
     }
     ThrowIfFailed(found || foundIntegrated || foundCPU, "Unable to find a GPU good enough");
 
+    VkSampleCountFlags supportedSamples = mPhysicalDeviceProperties.limits.framebufferColorSampleCounts &
+                                          mPhysicalDeviceProperties.limits.framebufferDepthSampleCounts;
+    for (VkSampleCountFlagBits samples : {VK_SAMPLE_COUNT_64_BIT, VK_SAMPLE_COUNT_32_BIT, VK_SAMPLE_COUNT_16_BIT,
+                                          VK_SAMPLE_COUNT_8_BIT, VK_SAMPLE_COUNT_4_BIT, VK_SAMPLE_COUNT_2_BIT,
+                                          VK_SAMPLE_COUNT_1_BIT})
+    {
+        if (supportedSamples & samples)
+        {
+            mMsaaSamples = samples;
+            break;
+        }
+    }
+    SHOWINFO("Selected MSAA sample count: ", (u32)mMsaaSamples);
+
     PickQueueFamilyIndices();
 }
 

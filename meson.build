@@ -35,6 +35,7 @@ game_srcs = [
   'src/Gameplay/Game.cpp',
   'src/Gameplay/Camera.cpp',
   'src/Gameplay/Managers/MaterialManager.cpp',
+  'src/Gameplay/Managers/GeometryManager.cpp',
   'src/Gameplay/Systems/BasicRendering.cpp',
   'src/Gameplay/Systems/Physics.cpp',
   'src/main.cpp',
@@ -118,7 +119,8 @@ resources_directory = bin_directory / 'Resources'
 
 resources = [
   'Resources/signature.jpg',
-  'Resources/signature2.jpg'
+  'Resources/signature2.jpg',
+  'Resources/terrain_heightmap.png'
 ]
 
 foreach resource_file : resources

@@ -69,6 +69,7 @@ void RenderSystem::OnResize()
     mPipeline.Clear();
     {
         mPipeline.SetRootSignature(&mRootSignature);
+        mPipeline.SetRasterizationSamples(Vulkan::Renderer::Get()->GetMsaaSamples());
         mPipeline.AddShader("basic.vert.spv");
         mPipeline.AddShader("basic.frag.spv");
     }
