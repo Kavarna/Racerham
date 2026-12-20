@@ -70,6 +70,7 @@ public:
     void AddFormatColorOutput(VkFormat format);
     void SetBackbufferDepthStencilOutput();
     void SetDepthImage(class Image const *img);
+    void SetRasterizationSamples(VkSampleCountFlagBits samples) { mMultisampleState.rasterizationSamples = samples; }
     void SetDepthStencilImage(class Image const *img);
 
     void InitFrom(Pipeline const &p);

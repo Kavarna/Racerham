@@ -82,8 +82,18 @@ void Game::InitSizeDependentResources()
         depthInfo.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
         depthInfo.format = Vulkan::Renderer::Get()->GetDefaultDepthFormat();
         depthInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        depthInfo.samples = Vulkan::Renderer::Get()->GetMsaaSamples();
     }
     mDepthImage = Vulkan::Image(depthInfo);
+
+    Vulkan::Image::Info2D colorInfo{};
+    colorInfo.width = (u32)windowDimensions.x;
+    colorInfo.height = (u32)windowDimensions.y;
+    colorInfo.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    colorInfo.format = Vulkan::Renderer::Get()->GetBackbufferFormat();
+    colorInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    colorInfo.samples = Vulkan::Renderer::Get()->GetMsaaSamples();
+    mMsaaColorImage = Vulkan::Image(colorInfo);
 }
 
 void Game::OnResize()
@@ -304,7 +314,7 @@ void Game::Render()
     cmdList.Begin();
     {
         f32 backgroundColor[4] = {0.2f, 0.2f, 0.2f, 1.0f};
-        cmdList.BeginRenderingOnBackbuffer(backgroundColor, &mDepthImage, false);
+        cmdList.BeginRenderingOnBackbuffer(backgroundColor, &mDepthImage, false, &mMsaaColorImage);
         mBasicRenderSystem.Render(cmdList, mCurrentFrame, mRegistry, mEntities.size());
         mBatchRenderer.Render(cmdList, mCamera);
         cmdList.EndRendering();

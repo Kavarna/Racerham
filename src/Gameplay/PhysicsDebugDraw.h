@@ -47,7 +47,7 @@ public:
 
     virtual int getDebugMode() const override
     {
-        return 0;
+        // return 0;
         return DBG_DrawWireframe | DBG_DrawConstraints | DBG_DrawConstraintLimits;
     }
 

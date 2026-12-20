@@ -39,6 +39,7 @@ void BatchRenderer::OnResize()
     mPipeline.Clear();
     {
         mPipeline.SetRootSignature(&mRootSignature);
+        mPipeline.SetRasterizationSamples(Vulkan::Renderer::Get()->GetMsaaSamples());
         mPipeline.AddShader("color.vert.spv");
         mPipeline.AddShader("color.frag.spv");
     }

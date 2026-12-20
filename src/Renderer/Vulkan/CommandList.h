@@ -101,7 +101,8 @@ public:
 
 #endif /* USE_RENDERPASS */
 
-    void BeginRenderingOnBackbuffer(float const backgroundColor[4], Image *depth, bool useStencil);
+    void BeginRenderingOnBackbuffer(float const backgroundColor[4], Image *depth, bool useStencil,
+                                    Image *multisampleColor = nullptr);
     void BeginRenderingOnImage(Image *img, float const backgroundColor[4], Image *depth, bool useStencil);
     void EndRendering();
 

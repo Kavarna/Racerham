@@ -53,6 +53,10 @@ public:
     VkFormat GetBackbufferFormat();
     VkFormat GetDefaultStencilFormat();
     VkFormat GetDefaultDepthFormat();
+    VkSampleCountFlagBits GetMsaaSamples() const
+    {
+        return mMsaaSamples;
+    }
     VkExtent2D GetBackbufferExtent();
 
     u32 AcquireNextImage(GPUSynchronizationObject const &);
@@ -153,6 +157,7 @@ private:
     VkPhysicalDevice mPhysicalDevice;
     VkPhysicalDeviceProperties mPhysicalDeviceProperties;
     VkPhysicalDeviceFeatures mPhysicalDeviceFeatures;
+    VkSampleCountFlagBits mMsaaSamples = VK_SAMPLE_COUNT_1_BIT;
     QueueFamilyIndices mQueueIndices;
 
     VkDevice mDevice;

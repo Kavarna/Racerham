@@ -85,6 +85,7 @@ private:
     Systems::BasicRendering::RenderSystem mBasicRenderSystem;
 
     Vulkan::Image mDepthImage;
+    Vulkan::Image mMsaaColorImage;
 
     Camera mCamera;
 
