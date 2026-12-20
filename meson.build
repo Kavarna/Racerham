@@ -118,7 +118,8 @@ resources_directory = bin_directory / 'Resources'
 
 resources = [
   'Resources/signature.jpg',
-  'Resources/signature2.jpg'
+  'Resources/signature2.jpg',
+  'Resources/terrain_heightmap.png'
 ]
 
 foreach resource_file : resources

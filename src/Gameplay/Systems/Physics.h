@@ -32,6 +32,12 @@ public:
     Components::RigidBody CreateRigidBody(Components::Base const &base,
                                           Components::Mesh const &mesh,
                                           float mass);
+    Components::RigidBody CreateHeightfieldRigidBody(Components::Base const &base,
+                                                     int width, int length,
+                                                     float const *heightData,
+                                                     float minHeight, float maxHeight,
+                                                     float horizontalScale, float verticalScale,
+                                                     bool rotate180Y = false);
 
 private:
     std::unique_ptr<btDefaultCollisionConfiguration>

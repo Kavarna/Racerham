@@ -47,8 +47,10 @@ public:
 
     virtual int getDebugMode() const override
     {
+        // Draw wireframe and bounds without asking Bullet to normalize the
+        // heightfield triangles for its debug normal overlay.
         return 0;
-        return (1 << 16) - 1;
+        return DBG_DrawWireframe | DBG_DrawNormals | DBG_DrawAabb | DBG_DrawContactPoints;
     }
 
     virtual void clearLines() override

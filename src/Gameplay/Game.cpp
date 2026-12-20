@@ -3,6 +3,7 @@
 
 #include "Check.h"
 #include "Exceptions.h"
+#include "FileHelpers.h"
 #include "GLFW/glfw3.h"
 #include "Gameplay/Components/Mesh.h"
 #include "Gameplay/Components/Renderable.h"
@@ -26,7 +27,10 @@
 #include "glm/ext/quaternion_common.hpp"
 #include "glm/fwd.hpp"
 #include "glm/glm.hpp"
+#include "stb_image/stb_image.h"
 #include "vulkan/vulkan_core.h"
+#include <array>
+#include <cmath>
 #include <string_view>
 
 Game::Game(Vulkan::CommandList &initCommandList)
@@ -249,7 +253,7 @@ Entity *Game::AddTestEntity(std::string_view name, Vulkan::CommandList &initComm
     Entity *entity = mEntityArena.Allocate(1, mRegistry.create(), mRegistry);
 
     glm::mat4x4 world = glm::identity<glm::mat4x4>();
-    world = glm::translate(world, glm::vec3(0.0f, 5.0f, 0.0f));
+    world = glm::translate(world, glm::vec3(0.0f, 50.0f, 0.0f));
     entity->AddComponent(Components::Base{
         .world = world, .name = std::string(name), .inverseWorld = glm::inverse(world), .entityPtr = entity});
     entity->AddComponent(
@@ -281,8 +285,7 @@ Entity *Game::AddGround(Vulkan::CommandList &initCommandList)
     Entity *entity = mEntityArena.Allocate(1, mRegistry.create(), mRegistry);
 
     glm::mat4x4 world = glm::identity<glm::mat4x4>();
-    world = glm::translate(world, glm::vec3(0.0f, -50.0f, 0.0f));
-    world = glm::scale(world, glm::vec3(50.f, 50.f, 50.f));
+    world = glm::translate(world, glm::vec3(-96.0f, 0.0f, -96.0f));
     entity->AddComponent(Components::Base{
         .world = world, .name = std::string("Ground"), .inverseWorld = glm::inverse(world), .entityPtr = entity});
     entity->AddComponent(
@@ -290,14 +293,94 @@ Entity *Game::AddGround(Vulkan::CommandList &initCommandList)
     mRegistry.on_update<Components::Base>().connect<&Entity::UpdateBase>(entity);
     entity->UpdateBase();
 
-    entity->AddComponent(InitGeometry("cube"));
-    entity->AddComponent(mPhysicsSystem.CreateRigidBody(entity->GetComponent<Components::Base>(),
-                                                        entity->GetComponent<Components::Mesh>(), 0.0f));
+    entity->AddComponent(InitTerrainGeometry());
+    static auto terrain = LoadTerrainHeightmap();
+    entity->AddComponent(mPhysicsSystem.CreateHeightfieldRigidBody(
+        entity->GetComponent<Components::Base>(), (int)terrain.width, (int)terrain.height, terrain.samples.data(),
+        terrain.minHeight, terrain.maxHeight, 3.0f, 3.0f));
     entity->AddComponent(Components::Renderable{.materialIndex = materialIndex});
 
     mEntities.push_back(entity);
 
+    // The first tile's image-authored flat edge is on -Z. Place the second
+    // tile beyond it, rotated so its own flat edge faces back across the gap.
+    Entity *second = mEntityArena.Allocate(1, mRegistry.create(), mRegistry);
+    glm::mat4x4 secondWorld = glm::identity<glm::mat4x4>();
+    secondWorld = glm::translate(secondWorld, glm::vec3(96.0f, 0.0f, -102.0f));
+    secondWorld = glm::rotate(secondWorld, glm::pi<float>(), glm::vec3(0.0f, 1.0f, 0.0f));
+    second->AddComponent(Components::Base{.world = secondWorld, .name = std::string("GroundRotated"),
+                                          .inverseWorld = glm::inverse(secondWorld), .entityPtr = second});
+    second->AddComponent(Components::Update{.dirtyFrames = Constants::MAX_IN_FLIGHT_FRAMES,
+                                            .bufferIndex = (u32)mEntities.size()});
+    mRegistry.on_update<Components::Base>().connect<&Entity::UpdateBase>(second);
+    second->UpdateBase();
+    second->AddComponent(InitTerrainGeometry());
+    second->AddComponent(mPhysicsSystem.CreateHeightfieldRigidBody(
+        second->GetComponent<Components::Base>(), (int)terrain.width, (int)terrain.height, terrain.samples.data(),
+        terrain.minHeight, terrain.maxHeight, 3.0f, 3.0f, true));
+    second->AddComponent(Components::Renderable{.materialIndex = materialIndex});
+    mEntities.push_back(second);
+
     return mEntities.back();
+}
+
+Components::Mesh Game::InitTerrainGeometry()
+{
+    auto terrain = LoadTerrainHeightmap();
+    constexpr float terrainSpacing = 3.0f;
+    constexpr float terrainHeightScale = 3.0f;
+    u32 width = terrain.width;
+    u32 height = terrain.height;
+    Components::Mesh mesh{};
+    mesh.path = "terrain";
+    mesh.indices.firstVertex = (u32)mStagedVertexBuffer.size();
+    mesh.indices.firstIndex = (u32)mStagedIndexBuffer.size();
+    mesh.indices.vertexCount = width * height;
+    mesh.indices.indexCount = (width - 1) * (height - 1) * 6;
+    mStagedVertexBuffer.reserve(mStagedVertexBuffer.size() + mesh.indices.vertexCount);
+    mStagedIndexBuffer.reserve(mStagedIndexBuffer.size() + mesh.indices.indexCount);
+    for (u32 z = 0; z < height; ++z)
+    {
+        for (u32 x = 0; x < width; ++x)
+        {
+            auto sample = [&](int sx, int sz) {
+                sx = glm::clamp(sx, 0, (int)width - 1);
+                sz = glm::clamp(sz, 0, (int)height - 1);
+                return terrain.samples[sz * width + sx] * terrainHeightScale;
+            };
+            float h = terrain.samples[z * width + x] * terrainHeightScale;
+            glm::vec3 normal = glm::normalize(glm::vec3(sample((int)x - 1, (int)z) - sample((int)x + 1, (int)z), 2.0f,
+                                                        sample((int)x, (int)z - 1) - sample((int)x, (int)z + 1)));
+            mStagedVertexBuffer.emplace_back((float)x * terrainSpacing, h, (float)z * terrainSpacing, normal.x,
+                                             normal.y, normal.z, (float)x / 8.0f, (float)z / 8.0f);
+        }
+    }
+    for (u32 z = 0; z < height - 1; ++z)
+    {
+        for (u32 x = 0; x < width - 1; ++x)
+        {
+            u32 a = z * width + x;
+            u32 b = a + 1;
+            u32 c = a + width;
+            u32 d = c + 1;
+            mStagedIndexBuffer.insert(mStagedIndexBuffer.end(), {a, b, c, b, d, c});
+        }
+    }
+    return mesh;
+}
+
+Game::TerrainData Game::LoadTerrainHeightmap()
+{
+    int width = 0, height = 0, channels = 0;
+    auto path = Jnrlib::ResolvePath("terrain_heightmap.png").string();
+    stbi_uc *pixels = stbi_load(path.c_str(), &width, &height, &channels, 1);
+    ThrowIfFailed(pixels != nullptr, "Unable to load terrain heightmap ", path);
+    TerrainData terrain{(u32)width, (u32)height, 0.0f, 12.0f, {}};
+    terrain.samples.resize((size_t)width * (size_t)height);
+    for (size_t i = 0; i < terrain.samples.size(); ++i)
+        terrain.samples[i] = (pixels[i] / 255.0f) * (terrain.maxHeight - terrain.minHeight);
+    stbi_image_free(pixels);
+    return terrain;
 }
 
 void Game::Update(float dt)
@@ -312,7 +395,11 @@ void Game::Update(float dt)
         totalTime -= 1.0f;
     }
 
-    constexpr float cameraSpeed = 5.0f;
+    float cameraSpeed = 5.0f;
+    if (application->IsKeyPressed(GLFW_KEY_LEFT_SHIFT))
+    {
+        cameraSpeed *= 30;
+    }
     if (application->IsKeyPressed(GLFW_KEY_W) || application->IsKeyPressed(GLFW_KEY_UP))
     {
         mCamera.MoveForward(dt * cameraSpeed);
@@ -330,14 +417,17 @@ void Game::Update(float dt)
         mCamera.StrafeRight(dt * cameraSpeed);
     }
 
-    if (application->IsKeyPressed(GLFW_KEY_SPACE))
+    static bool spaceWasPressed = false;
+    bool spaceIsPressed = application->IsKeyPressed(GLFW_KEY_SPACE);
+    if (spaceIsPressed && !spaceWasPressed)
     {
         auto &rigidBody = mEntities[0]->GetComponent<Components::RigidBody>();
         rigidBody.rigidBody->activate(true);
-        rigidBody.rigidBody->applyCentralImpulse(btVector3(0.003f, 0.1f, 0.0f));
+        rigidBody.rigidBody->applyCentralImpulse(btVector3(0.0f, 5.0f, 0.0f));
         btVector3 spin(0, 5, 5); // Spin around the Y-axis
         rigidBody.rigidBody->setAngularVelocity(spin);
     }
+    spaceWasPressed = spaceIsPressed;
 
     auto mouseMovement = application->GetMouseRelativePosition();
     mCamera.Pitch(mouseMovement.y);
