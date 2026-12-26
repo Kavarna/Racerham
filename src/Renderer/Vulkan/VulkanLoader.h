@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vulkan/vulkan_core.h"
 #include <Jnrlib.h>
 #include <vulkan/vulkan.h>
 
@@ -84,6 +85,12 @@ extern JNR_FN(DestroyFramebuffer);
 extern JNR_FN(CmdBeginRenderPass);
 extern JNR_FN(CmdEndRenderPass);
 extern JNR_FN(CmdBlitImage);
+extern JNR_FN(CreateAccelerationStructureKHR);
+extern JNR_FN(DestroyAccelerationStructureKHR);
+extern JNR_FN(GetBufferDeviceAddress);
+extern JNR_FN(GetAccelerationStructureBuildSizesKHR);
+extern JNR_FN(CmdBuildAccelerationStructuresKHR);
+extern JNR_FN(GetAccelerationStructureDeviceAddressKHR);
 
 // Instance
 extern JNR_FN(DestroyInstance);

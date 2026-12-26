@@ -2,7 +2,6 @@
 #pragma once
 
 #include "Jnrlib.h"
-#include <glm/glm.hpp>
 
 class Entity;
 

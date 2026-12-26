@@ -2,6 +2,7 @@
 
 #include "Gameplay/PhysicsDebugDraw.h"
 #include "Gameplay/Systems/BasicRendering.h"
+#include "Gameplay/Systems/HybridRendering.h"
 #include "Gameplay/Systems/Physics.h"
 #include "Gameplay/Systems/UpdateFrame.h"
 #include "MemoryArena.h"
@@ -58,6 +59,7 @@ private:
 private:
     Entity *AddTestEntity(std::string_view name, Vulkan::CommandList &initCommandList);
     Entity *AddGround(Vulkan::CommandList &initCommandList);
+    Entity *AddControllableCube();
 
 private:
     struct PerFrameResource
@@ -83,6 +85,7 @@ private:
     Systems::UpdateFrame mUpdateFrameSystem;
     Systems::Physics mPhysicsSystem;
     Systems::BasicRendering::RenderSystem mBasicRenderSystem;
+    Systems::HybridRendering::RenderSystem mHybridRenderSystem;
 
     Vulkan::Image mDepthImage;
     Vulkan::Image mMsaaColorImage;
@@ -95,5 +98,6 @@ private:
     /* TODO: Ideally merge these two into a single class */
     entt::registry mRegistry;
     std::vector<Entity *> mEntities;
+    Entity *mControlledCube = nullptr;
     MemoryArena<32, Entity> mEntityArena;
 };

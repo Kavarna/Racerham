@@ -1,4 +1,5 @@
 #include "Renderer.h"
+#include "Check.h"
 #include "CommandList.h"
 #include "VulkanLoader.h"
 #include "vulkan/vulkan_core.h"
@@ -216,9 +217,9 @@ void Renderer::PickPhysicalDevice()
 
     VkSampleCountFlags supportedSamples = mPhysicalDeviceProperties.limits.framebufferColorSampleCounts &
                                           mPhysicalDeviceProperties.limits.framebufferDepthSampleCounts;
-    for (VkSampleCountFlagBits samples : {VK_SAMPLE_COUNT_64_BIT, VK_SAMPLE_COUNT_32_BIT, VK_SAMPLE_COUNT_16_BIT,
-                                          VK_SAMPLE_COUNT_8_BIT, VK_SAMPLE_COUNT_4_BIT, VK_SAMPLE_COUNT_2_BIT,
-                                          VK_SAMPLE_COUNT_1_BIT})
+    for (VkSampleCountFlagBits samples :
+         {VK_SAMPLE_COUNT_64_BIT, VK_SAMPLE_COUNT_32_BIT, VK_SAMPLE_COUNT_16_BIT, VK_SAMPLE_COUNT_8_BIT,
+          VK_SAMPLE_COUNT_4_BIT, VK_SAMPLE_COUNT_2_BIT, VK_SAMPLE_COUNT_1_BIT})
     {
         if (supportedSamples & samples)
         {
@@ -308,7 +309,30 @@ void Renderer::InitDevice(VulkanRendererInfo const &info)
             mDeviceExtensions.synchronization2->pNext = const_cast<void *>(deviceInfo.pNext);
             deviceInfo.pNext = &(*mDeviceExtensions.synchronization2);
         }
+        if (mDeviceExtensions.accelerationStructure.has_value())
+        {
+            mDeviceExtensions.accelerationStructure->pNext = const_cast<void *>(deviceInfo.pNext);
+            deviceInfo.pNext = &(*mDeviceExtensions.accelerationStructure);
+        }
+        if (mDeviceExtensions.rayTracingPipeline.has_value())
+        {
+            mDeviceExtensions.rayTracingPipeline->pNext = const_cast<void *>(deviceInfo.pNext);
+            deviceInfo.pNext = &(*mDeviceExtensions.rayTracingPipeline);
+        }
+        if (mDeviceExtensions.rayQuery.has_value())
+        {
+            mDeviceExtensions.rayQuery->pNext = const_cast<void *>(deviceInfo.pNext);
+            deviceInfo.pNext = &(*mDeviceExtensions.rayQuery);
+        }
     }
+
+    /* Enable remaining extensions */
+    VkPhysicalDeviceVulkan12Features deviceVulkan12Features = {};
+    deviceVulkan12Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+    deviceVulkan12Features.bufferDeviceAddress = VK_TRUE;
+    deviceVulkan12Features.pNext = const_cast<void *>(deviceInfo.pNext);
+
+    deviceInfo.pNext = &deviceVulkan12Features;
 
     vkThrowIfFailed(jnrCreateDevice(mPhysicalDevice, &deviceInfo, nullptr, &mDevice));
 
@@ -450,6 +474,7 @@ void Renderer::InitAllocator()
     allocatorCreateInfo.device = mDevice;
     allocatorCreateInfo.instance = mInstance;
     allocatorCreateInfo.pVulkanFunctions = &vulkanFunctions;
+    allocatorCreateInfo.flags = VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT;
 
     vkThrowIfFailed(vmaCreateAllocator(&allocatorCreateInfo, &mAllocator));
 }
@@ -737,6 +762,31 @@ Renderer::ExtensionsOutput Renderer::HandleEnabledDeviceExtensions(decltype(Vulk
             synchronization2.synchronization2 = VK_TRUE;
 
             extensions.synchronization2 = synchronization2;
+        }
+        else if (found && strcmp(it.name.c_str(), VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME) == 0)
+        {
+            VkPhysicalDeviceAccelerationStructureFeaturesKHR accelerationStructure = {};
+            accelerationStructure.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR;
+            accelerationStructure.accelerationStructure = VK_TRUE;
+            accelerationStructure.descriptorBindingAccelerationStructureUpdateAfterBind = VK_TRUE;
+
+            extensions.accelerationStructure = accelerationStructure;
+        }
+        else if (found && strcmp(it.name.c_str(), VK_KHR_RAY_TRACING_PIPELINE_EXTENSION_NAME) == 0)
+        {
+            VkPhysicalDeviceRayTracingPipelineFeaturesKHR rayTracingPipeline = {};
+            rayTracingPipeline.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_PIPELINE_FEATURES_KHR;
+            rayTracingPipeline.rayTracingPipeline = VK_TRUE;
+
+            extensions.rayTracingPipeline = rayTracingPipeline;
+        }
+        else if (found && strcmp(it.name.c_str(), VK_KHR_RAY_QUERY_EXTENSION_NAME) == 0)
+        {
+            VkPhysicalDeviceRayQueryFeaturesKHR rayQuery = {};
+            rayQuery.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR;
+            rayQuery.rayQuery = VK_TRUE;
+
+            extensions.rayQuery = rayQuery;
         }
 
         if (found)

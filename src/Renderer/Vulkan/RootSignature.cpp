@@ -2,6 +2,7 @@
 #include "Image.h"
 #include "Renderer.h"
 #include "VulkanLoader.h"
+#include "vulkan/vulkan_core.h"
 
 using namespace Vulkan;
 
@@ -197,6 +198,46 @@ void DescriptorSet::BindInputBuffer(Vulkan::Buffer const &buffer, u32 binding, u
         writeDescriptorSet.dstBinding = binding;
         writeDescriptorSet.dstSet = mDescriptorSets[mActiveInstance];
         writeDescriptorSet.pBufferInfo = &bufferInfo;
+    }
+
+    jnrUpdateDescriptorSets(device, 1, &writeDescriptorSet, 0, nullptr);
+}
+
+void DescriptorSet::AddAccelerationStructure(u32 binding, u32 descriptorCount, VkShaderStageFlags stages)
+{
+    VkDescriptorSetLayoutBinding layoutBinding{};
+    {
+        layoutBinding.binding = binding;
+        layoutBinding.descriptorCount = descriptorCount;
+        layoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
+        layoutBinding.pImmutableSamplers = nullptr;
+        layoutBinding.stageFlags = stages;
+    }
+
+    mBindings.push_back(layoutBinding);
+
+    mAccelerationStructureCount++;
+}
+
+void DescriptorSet::BindAccelerationStructure(VkAccelerationStructureKHR accelerationStructure, u32 binding)
+{
+    auto device = Renderer::Get()->GetDevice();
+    VkWriteDescriptorSetAccelerationStructureKHR accelerationStructureInfo = {};
+    {
+        accelerationStructureInfo.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR;
+        accelerationStructureInfo.accelerationStructureCount = 1;
+        accelerationStructureInfo.pAccelerationStructures = &accelerationStructure;
+    }
+
+    VkWriteDescriptorSet writeDescriptorSet{};
+    {
+        writeDescriptorSet.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        writeDescriptorSet.descriptorCount = 1;
+        writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
+        writeDescriptorSet.dstArrayElement = 0;
+        writeDescriptorSet.dstBinding = binding;
+        writeDescriptorSet.dstSet = mDescriptorSets[mActiveInstance];
+        writeDescriptorSet.pNext = &accelerationStructureInfo;
     }
 
     jnrUpdateDescriptorSets(device, 1, &writeDescriptorSet, 0, nullptr);

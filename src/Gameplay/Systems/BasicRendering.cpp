@@ -13,7 +13,6 @@
 #include "Renderer/Vulkan/Renderer.h"
 #include "Utils/Constants.h"
 #include "Utils/Vertex.h"
-#include "vulkan/vulkan_core.h"
 
 namespace Systems
 {
@@ -66,10 +65,11 @@ void RenderSystem::OnResize()
         scissor.extent = {(u32)windowDimensions.x, (u32)windowDimensions.y};
     }
 
+    auto renderer = Vulkan::Renderer::Get();
     mPipeline.Clear();
     {
         mPipeline.SetRootSignature(&mRootSignature);
-        mPipeline.SetRasterizationSamples(Vulkan::Renderer::Get()->GetMsaaSamples());
+        mPipeline.SetRasterizationSamples(renderer->GetMsaaSamples());
         mPipeline.AddShader("basic.vert.spv");
         mPipeline.AddShader("basic.frag.spv");
     }
@@ -81,6 +81,7 @@ void RenderSystem::OnResize()
         viewportState.pScissors = &scissor;
     }
     {
+        /* TODO: Cull back faces */
         auto &rasterizationState = mPipeline.GetRasterizationStateCreateInfo();
         rasterizationState.cullMode = VkCullModeFlagBits::VK_CULL_MODE_NONE;
     }
@@ -124,14 +125,15 @@ void RenderSystem::UpdateCamera(Camera const &camera)
 {
     auto viewProjectionMatrix = camera.GetProjection() * camera.GetView();
     mPerFrameBuffer.Copy(&viewProjectionMatrix);
-    mIsDirty = true;
 }
-void RenderSystem::ResizeWorldBufferIfNeeded(u32 objectCount)
+
+void RenderSystem::ResizeWorldBufferIfNeeded(u32 objectCount, u32 currentFrameIndex)
 {
-    if (objectCount > mWorldBuffer.GetCount()) [[unlikely]]
+    auto &currentWorldBuffer = mPerApplicationFrame[currentFrameIndex].worldBuffer;
+    if (objectCount > currentWorldBuffer.GetCount()) [[unlikely]]
     {
-        mWorldBuffer = Vulkan::Buffer(sizeof(BasicPerObjectInfo), objectCount, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-                                      VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT);
+        currentWorldBuffer = Vulkan::Buffer(sizeof(BasicPerObjectInfo), objectCount, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+                                            VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT);
         mIsDirty = true;
     }
 }
@@ -139,16 +141,17 @@ void RenderSystem::ResizeWorldBufferIfNeeded(u32 objectCount)
 void RenderSystem::Render(Vulkan::CommandList &cmdList, u32 currentFrameIndex, entt::registry const &registry,
                           u32 objectCount)
 {
-    ResizeWorldBufferIfNeeded(objectCount);
+    ResizeWorldBufferIfNeeded(objectCount, currentFrameIndex);
+
+    auto &currentWorldBuffer = mPerApplicationFrame[currentFrameIndex].worldBuffer;
 
     auto updatables = registry.view<const Components::Base, const Components::Update>();
     for (auto const &[entity, base, update] : updatables.each())
     {
         if (update.dirtyFrames)
         {
-            auto *info = (BasicPerObjectInfo *)mWorldBuffer.GetElement(update.bufferIndex);
+            auto *info = (BasicPerObjectInfo *)currentWorldBuffer.GetElement(update.bufferIndex);
             info->world = base.world;
-            mIsDirty = true;
         }
     }
 
@@ -163,7 +166,7 @@ void RenderSystem::Render(Vulkan::CommandList &cmdList, u32 currentFrameIndex, e
         auto materialManager = Managers::MaterialManager::Get();
         auto renderer = Vulkan::Renderer::Get();
         mDescriptorSet.SetActiveInstance(currentFrameIndex);
-        mDescriptorSet.BindStorageBuffer(mWorldBuffer, 0);
+        mDescriptorSet.BindStorageBuffer(currentWorldBuffer, 0);
         mDescriptorSet.BindInputBuffer(mPerFrameBuffer, 1);
         mDescriptorSet.BindInputBuffer(mPerSceneBuffer, 2);
         mDescriptorSet.BindStorageBuffer(materialManager->GetMaterialBuffer(), 3);

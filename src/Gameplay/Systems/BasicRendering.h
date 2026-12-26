@@ -69,7 +69,7 @@ private:
 
 private:
     void StateInit();
-    void ResizeWorldBufferIfNeeded(u32 objectCount);
+    void ResizeWorldBufferIfNeeded(u32 objectCount, u32 currentFrameIndex);
 
 private:
     Vulkan::Pipeline mPipeline;
@@ -79,7 +79,11 @@ private:
     Vulkan::Buffer *mVertexBuffer = nullptr;
     Vulkan::Buffer *mIndexBuffer = nullptr;
 
-    Vulkan::Buffer mWorldBuffer;
+    struct PerApplicationFrame
+    {
+        Vulkan::Buffer worldBuffer;
+    };
+    std::array<PerApplicationFrame, Constants::MAX_IN_FLIGHT_FRAMES> mPerApplicationFrame;
     Vulkan::Buffer mPerFrameBuffer;
     Vulkan::Buffer mPerSceneBuffer;
 

@@ -94,16 +94,14 @@ Components::RigidBody Physics::CreateRigidBody(Components::Base const &base, Com
 void Physics::ConnectPointToPoint(Components::RigidBody const &bodyA, btVector3 const &pivotA,
                                   Components::RigidBody const &bodyB, btVector3 const &pivotB)
 {
-    auto constraint = std::make_unique<btPoint2PointConstraint>(
-        *bodyA.rigidBody, *bodyB.rigidBody, pivotA, pivotB);
+    auto constraint = std::make_unique<btPoint2PointConstraint>(*bodyA.rigidBody, *bodyB.rigidBody, pivotA, pivotB);
     mWorld->addConstraint(constraint.get(), true);
     mConstraints.emplace_back(std::move(constraint));
 }
 
 Components::RigidBody Physics::CreateHeightfieldRigidBody(Components::Base const &base, int width, int length,
                                                           float const *heightData, float minHeight, float maxHeight,
-                                                          float horizontalScale, float verticalScale,
-                                                          bool rotate180Y)
+                                                          float horizontalScale, float verticalScale, bool rotate180Y)
 {
     CHECK_FATAL(width >= 2 && length >= 2, "Heightfield dimensions must be at least 2x2");
     CHECK_FATAL(heightData != nullptr, "Heightfield sample data is null");
@@ -113,8 +111,8 @@ Components::RigidBody Physics::CreateHeightfieldRigidBody(Components::Base const
         CHECK_FATAL(std::isfinite(heightData[i]), "Heightfield sample ", i, " is not finite");
 
     float heightOffset = (minHeight + maxHeight) * 0.5f;
-    auto collisionShape = std::make_unique<btHeightfieldTerrainShape>(
-        width, length, heightData, minHeight, maxHeight, 1, false);
+    auto collisionShape =
+        std::make_unique<btHeightfieldTerrainShape>(width, length, heightData, minHeight, maxHeight, 1, false);
     collisionShape->setLocalScaling(btVector3(horizontalScale, verticalScale, horizontalScale));
 
     btTransform transform;
@@ -157,13 +155,12 @@ void Physics::Update(float dt, entt::registry &registry)
             float floatWorld[16];
             transform.getOpenGLMatrix(floatWorld);
 
-            registry.patch<Components::Base>(entity,
-                                             [&](Components::Base &base) {
-                                                 glm::mat4 world = glm::make_mat4(floatWorld);
-                                                 btVector3 const &bulletScale = rigidBody.collisionShape->getLocalScaling();
-                                                 glm::vec3 scale(bulletScale.x(), bulletScale.y(), bulletScale.z());
-                                                 base.world = world * glm::scale(glm::mat4(1.0f), scale);
-                                             });
+            registry.patch<Components::Base>(entity, [&](Components::Base &base) {
+                glm::mat4 world = glm::make_mat4(floatWorld);
+                btVector3 const &bulletScale = rigidBody.collisionShape->getLocalScaling();
+                glm::vec3 scale(bulletScale.x(), bulletScale.y(), bulletScale.z());
+                base.world = world * glm::scale(glm::mat4(1.0f), scale);
+            });
         }
     }
 }

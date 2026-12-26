@@ -37,6 +37,8 @@ game_srcs = [
   'src/Gameplay/Managers/MaterialManager.cpp',
   'src/Gameplay/Managers/GeometryManager.cpp',
   'src/Gameplay/Systems/BasicRendering.cpp',
+  'src/Gameplay/Systems/HybridRendering.cpp',
+  'src/Gameplay/Systems/AccelerationRendering.cpp',
   'src/Gameplay/Systems/Physics.cpp',
   'src/main.cpp',
   'src/Renderer/BatchRenderer.cpp',
@@ -73,6 +75,8 @@ shaders = [
   'src/Renderer/Vulkan/Shaders/basic.frag',
   'src/Renderer/Vulkan/Shaders/color.vert',
   'src/Renderer/Vulkan/Shaders/color.frag',
+  'src/Renderer/Vulkan/Shaders/hybrid.vert',
+  'src/Renderer/Vulkan/Shaders/hybrid.frag',
 ]
 
 shaders_directory = bin_directory / 'Shaders'

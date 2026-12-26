@@ -121,6 +121,9 @@ private:
         std::optional<VkDebugUtilsMessengerCreateInfoEXT> debugUtils = {};
         std::optional<VkPhysicalDeviceDynamicRenderingFeaturesKHR> dynamicRendering = {};
         std::optional<VkPhysicalDeviceSynchronization2FeaturesKHR> synchronization2 = {};
+        std::optional<VkPhysicalDeviceAccelerationStructureFeaturesKHR> accelerationStructure = {};
+        std::optional<VkPhysicalDeviceRayTracingPipelineFeaturesKHR> rayTracingPipeline = {};
+        std::optional<VkPhysicalDeviceRayQueryFeaturesKHR> rayQuery = {};
     };
 
     struct SwapchainSupportDetails

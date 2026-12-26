@@ -63,6 +63,9 @@ public:
     void AddInputBuffer(u32 binding, u32 descriptorCount, VkShaderStageFlags stages = VK_SHADER_STAGE_ALL);
     void BindInputBuffer(Vulkan::Buffer const &buffer, u32 binding, u32 elementIndex = 0);
 
+    void AddAccelerationStructure(u32 binding, u32 descriptorCount, VkShaderStageFlags stages = VK_SHADER_STAGE_ALL);
+    void BindAccelerationStructure(VkAccelerationStructureKHR accelerationStructure, u32 binding);
+
     void BakeLayout();
     /* Bake multiple instances */
     void Bake(u32 instances = 1);
@@ -83,6 +86,7 @@ private:
     u32 mStorageBufferCount = 0;
     u32 mSamplerCount = 0;
     u32 mCombinedImageSamplerCount = 0;
+    u32 mAccelerationStructureCount = 0;
 
     u32 mActiveInstance = 0;
 

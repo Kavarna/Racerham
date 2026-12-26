@@ -10,6 +10,7 @@ constexpr const u32 PREALLOCATED_ENTRIES = 32;
 MemoryTracker::MemoryTracker()
 {
     mBuffers.reserve(PREALLOCATED_ENTRIES);
+    mImages.reserve(PREALLOCATED_ENTRIES);
 }
 
 MemoryTracker::~MemoryTracker()

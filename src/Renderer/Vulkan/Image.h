@@ -2,6 +2,7 @@
 
 #include "MemoryAllocator.h"
 #include "VulkanLoader.h"
+#include "vulkan/vulkan_core.h"
 
 namespace Vulkan
 {
@@ -66,6 +67,7 @@ public:
         VmaMemoryUsage memoryUsage = VMA_MEMORY_USAGE_AUTO;
         std::vector<u32> queueFamilies{};
         VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
+        VkImageTiling tiling = VK_IMAGE_TILING_OPTIMAL;
     };
 
 public:

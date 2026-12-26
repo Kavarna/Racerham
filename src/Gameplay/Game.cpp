@@ -12,6 +12,7 @@
 #include "Gameplay/Managers/GeometryManager.h"
 #include "Gameplay/Managers/MaterialManager.h"
 #include "Gameplay/PhysicsDebugDraw.h"
+#include "Gameplay/Systems/AccelerateRendering.h"
 #include "Gameplay/Systems/BasicRendering.h"
 #include "Gameplay/Systems/Physics.h"
 #include "Renderer/Vulkan/Buffer.h"
@@ -50,6 +51,7 @@ Game::Game(Vulkan::CommandList &initCommandList)
 
 Game::~Game()
 {
+    Systems::AccelerateRendering::AccelerationStructures::Destroy();
     mEntities.clear();
 }
 
@@ -58,14 +60,18 @@ void Game::InitScene(Vulkan::CommandList &initCommandList)
     auto *geometryManager = Managers::GeometryManager::Get();
     AddTestEntity("TestEntity1", initCommandList);
     AddGround(initCommandList);
+    AddControllableCube();
     geometryManager->Flush(initCommandList);
     mBasicRenderSystem.SetRenderingBuffers(&geometryManager->GetVertexBuffer(), &geometryManager->GetIndexBuffer());
+    mHybridRenderSystem.SetRenderingBuffers(&geometryManager->GetVertexBuffer(), &geometryManager->GetIndexBuffer());
 }
 
 void Game::InitSystems(Vulkan::CommandList &initCommandList)
 {
     mBasicRenderSystem.SetDirectionalLight(initCommandList, glm::vec3(1.0f, 1.0f, 0.0f), glm::vec4(1.0f),
                                            glm::vec4(0.2f));
+    mHybridRenderSystem.SetDirectionalLight(initCommandList, glm::vec3(1.0f, 1.0f, 0.0f), glm::vec4(1.0f),
+                                            glm::vec4(0.2f));
 }
 
 void Game::InitSizeDependentResources()
@@ -99,6 +105,7 @@ void Game::InitSizeDependentResources()
 void Game::OnResize()
 {
     mBasicRenderSystem.OnResize();
+    mHybridRenderSystem.OnResize();
     mBatchRenderer.OnResize();
 
     InitSizeDependentResources();
@@ -150,6 +157,9 @@ Entity *Game::AddGround(Vulkan::CommandList &initCommandList)
     Managers::MaterialManager::Material bridgeMaterial;
     bridgeMaterial.color = glm::vec4(0.42f, 0.19f, 0.07f, 1.0f);
     u32 bridgeMaterialIndex = materialManager->AddMaterial("bridge_wood", std::move(bridgeMaterial));
+    Managers::MaterialManager::Material waterMaterial;
+    waterMaterial.color = glm::vec4(0.0f, 0.25f, 0.9f, 1.0f);
+    u32 waterMaterialIndex = materialManager->AddMaterial("water", std::move(waterMaterial));
 
     auto geometryManager = Managers::GeometryManager::Get();
     Entity *entity = mEntityArena.Allocate(1, mRegistry.create(), mRegistry);
@@ -174,8 +184,7 @@ Entity *Game::AddGround(Vulkan::CommandList &initCommandList)
 
     mEntities.push_back(entity);
 
-    // The first tile's image-authored flat edge is on -Z. Place the second
-    // tile beyond it, rotated so its own flat edge faces back across the gap.
+    // Add the matching terrain tile rotated so its flat edge faces the first tile.
     Entity *second = mEntityArena.Allocate(1, mRegistry.create(), mRegistry);
     glm::mat4x4 secondWorld = glm::identity<glm::mat4x4>();
     secondWorld = glm::translate(secondWorld, glm::vec3(96.0f, 0.0f, -102.0f));
@@ -188,7 +197,7 @@ Entity *Game::AddGround(Vulkan::CommandList &initCommandList)
         Components::Update{.dirtyFrames = Constants::MAX_IN_FLIGHT_FRAMES, .bufferIndex = (u32)mEntities.size()});
     mRegistry.on_update<Components::Base>().connect<&Entity::UpdateBase>(second);
     second->UpdateBase();
-    second->AddComponent(Managers::GeometryManager::Get()->Init("terrain", "terrain_heightmap.png"));
+    second->AddComponent(geometryManager->Init("terrain", "terrain_heightmap.png"));
     second->AddComponent(mPhysicsSystem.CreateHeightfieldRigidBody(
         second->GetComponent<Components::Base>(), (int)terrainData->width, (int)terrainData->height,
         terrainData->samples.data(), terrainData->minHeight, terrainData->maxHeight, 3.0f, 3.0f, true));
@@ -230,7 +239,52 @@ Entity *Game::AddGround(Vulkan::CommandList &initCommandList)
                                                plankBodies[i], btVector3(-6.5f, 0.0f, plankHalfLength));
         }
     }
+
+    Entity *water = mEntityArena.Allocate(1, mRegistry.create(), mRegistry);
+    glm::mat4x4 waterWorld = glm::identity<glm::mat4x4>();
+    waterWorld = glm::translate(waterWorld, glm::vec3(0.0f, 15.0f, -99.0f));
+    waterWorld = glm::scale(waterWorld, glm::vec3(160.0f, 0.05f, 6.0f));
+    water->AddComponent(Components::Base{.world = waterWorld,
+                                         .name = std::string("WaterSurface"),
+                                         .inverseWorld = glm::inverse(waterWorld),
+                                         .entityPtr = water});
+    water->AddComponent(
+        Components::Update{.dirtyFrames = Constants::MAX_IN_FLIGHT_FRAMES, .bufferIndex = (u32)mEntities.size()});
+    mRegistry.on_update<Components::Base>().connect<&Entity::UpdateBase>(water);
+    water->UpdateBase();
+    water->AddComponent(geometryManager->InitCube());
+    water->AddComponent(Components::Renderable{.materialIndex = waterMaterialIndex});
+    mEntities.push_back(water);
+
     return mEntities.back();
+}
+
+Entity *Game::AddControllableCube()
+{
+    auto *materialManager = Managers::MaterialManager::Get();
+    Managers::MaterialManager::Material cubeMaterial;
+    cubeMaterial.color = glm::vec4(0.1f, 0.35f, 1.0f, 1.0f);
+    u32 materialIndex = materialManager->AddMaterial("controllable_cube", std::move(cubeMaterial));
+
+    auto *geometryManager = Managers::GeometryManager::Get();
+    Entity *cube = mEntityArena.Allocate(1, mRegistry.create(), mRegistry);
+    glm::mat4x4 world = glm::identity<glm::mat4x4>();
+    world = glm::translate(world, glm::vec3(0.0f, 23.5f, -99.0f));
+    cube->AddComponent(Components::Base{.world = world,
+                                        .name = std::string("ControllableCube"),
+                                        .inverseWorld = glm::inverse(world),
+                                        .entityPtr = cube});
+    cube->AddComponent(
+        Components::Update{.dirtyFrames = Constants::MAX_IN_FLIGHT_FRAMES, .bufferIndex = (u32)mEntities.size()});
+    mRegistry.on_update<Components::Base>().connect<&Entity::UpdateBase>(cube);
+    cube->UpdateBase();
+    cube->AddComponent(geometryManager->InitCube());
+    cube->AddComponent(mPhysicsSystem.CreateRigidBody(cube->GetComponent<Components::Base>(),
+                                                      cube->GetComponent<Components::Mesh>(), 1.0f));
+    cube->AddComponent(Components::Renderable{.materialIndex = materialIndex});
+    mEntities.push_back(cube);
+    mControlledCube = cube;
+    return cube;
 }
 
 void Game::Update(float dt)
@@ -249,21 +303,38 @@ void Game::Update(float dt)
     {
         cameraSpeed *= 30;
     }
-    if (application->IsKeyPressed(GLFW_KEY_W) || application->IsKeyPressed(GLFW_KEY_UP))
+    if (application->IsKeyPressed(GLFW_KEY_W))
     {
         mCamera.MoveForward(dt * cameraSpeed);
     }
-    if (application->IsKeyPressed(GLFW_KEY_S) || application->IsKeyPressed(GLFW_KEY_DOWN))
+    if (application->IsKeyPressed(GLFW_KEY_S))
     {
         mCamera.MoveBackward(dt * cameraSpeed);
     }
-    if (application->IsKeyPressed(GLFW_KEY_A) || application->IsKeyPressed(GLFW_KEY_LEFT))
+    if (application->IsKeyPressed(GLFW_KEY_A))
     {
         mCamera.StrafeLeft(dt * cameraSpeed);
     }
-    if (application->IsKeyPressed(GLFW_KEY_D) || application->IsKeyPressed(GLFW_KEY_RIGHT))
+    if (application->IsKeyPressed(GLFW_KEY_D))
     {
         mCamera.StrafeRight(dt * cameraSpeed);
+    }
+
+    btScalar moveX = 0.0f;
+    btScalar moveZ = 0.0f;
+    if (application->IsKeyPressed(GLFW_KEY_LEFT))
+        moveX -= 1.0f;
+    if (application->IsKeyPressed(GLFW_KEY_RIGHT))
+        moveX += 1.0f;
+    if (application->IsKeyPressed(GLFW_KEY_UP))
+        moveZ -= 1.0f;
+    if (application->IsKeyPressed(GLFW_KEY_DOWN))
+        moveZ += 1.0f;
+    if ((moveX != 0.0f || moveZ != 0.0f) && mControlledCube)
+    {
+        auto &controlledBody = mControlledCube->GetComponent<Components::RigidBody>();
+        controlledBody.rigidBody->activate(true);
+        controlledBody.rigidBody->applyCentralForce(btVector3(moveX * 10.0f, 0.0f, moveZ * 10.0f));
     }
 
     static bool spaceWasPressed = false;
@@ -298,6 +369,7 @@ void Game::Update(float dt)
     if (mCamera.Update())
     {
         mBasicRenderSystem.UpdateCamera(mCamera);
+        mHybridRenderSystem.UpdateCamera(mCamera);
     }
 
     mPhysicsSystem.Update(dt, mRegistry);
@@ -311,11 +383,17 @@ void Game::Render()
     isCmdListDone.Wait();
     isCmdListDone.Reset();
 
+    auto *accelerationStructures = Systems::AccelerateRendering::AccelerationStructures::Get();
+    auto *geometryManager = Managers::GeometryManager::Get();
+
     cmdList.Begin();
     {
+        accelerationStructures->Bake(cmdList, mCurrentFrame, mRegistry, mEntities.size(),
+                                     &geometryManager->GetVertexBuffer(), &geometryManager->GetIndexBuffer());
         f32 backgroundColor[4] = {0.2f, 0.2f, 0.2f, 1.0f};
         cmdList.BeginRenderingOnBackbuffer(backgroundColor, &mDepthImage, false, &mMsaaColorImage);
-        mBasicRenderSystem.Render(cmdList, mCurrentFrame, mRegistry, mEntities.size());
+        // mBasicRenderSystem.Render(cmdList, mCurrentFrame, mRegistry, mEntities.size());
+        mHybridRenderSystem.Render(cmdList, mCurrentFrame, mRegistry, mEntities.size());
         mBatchRenderer.Render(cmdList, mCamera);
         cmdList.EndRendering();
     }

@@ -113,6 +113,12 @@ JNR_FN(DestroyFramebuffer);
 JNR_FN(CmdBeginRenderPass);
 JNR_FN(CmdEndRenderPass);
 JNR_FN(CmdBlitImage);
+JNR_FN(CreateAccelerationStructureKHR);
+JNR_FN(DestroyAccelerationStructureKHR);
+JNR_FN(GetBufferDeviceAddress);
+JNR_FN(GetAccelerationStructureBuildSizesKHR);
+JNR_FN(CmdBuildAccelerationStructuresKHR);
+JNR_FN(GetAccelerationStructureDeviceAddressKHR);
 
 // Instance
 JNR_FN(DestroyInstance);
@@ -253,6 +259,12 @@ void Vulkan::LoadFunctionsDevice(VkDevice device)
     GET_DEV_FN(CmdBeginRenderPass, device);
     GET_DEV_FN(CmdEndRenderPass, device);
     GET_DEV_FN(CmdBlitImage, device);
+    GET_DEV_FN(CreateAccelerationStructureKHR, device);
+    GET_DEV_FN(DestroyAccelerationStructureKHR, device);
+    GET_DEV_FN(GetBufferDeviceAddress, device);
+    GET_DEV_FN(GetAccelerationStructureBuildSizesKHR, device);
+    GET_DEV_FN(CmdBuildAccelerationStructuresKHR, device);
+    GET_DEV_FN(GetAccelerationStructureDeviceAddressKHR, device);
 }
 
 PFN_vkVoidFunction Vulkan::GetFunctionByName(char const *name, void *userData)

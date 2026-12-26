@@ -24,7 +24,7 @@ Image::Image(Info2D const &info)
         imageInfo.arrayLayers = 1;
         imageInfo.mipLevels = 1;
         imageInfo.imageType = VK_IMAGE_TYPE_2D;
-        imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
+        imageInfo.tiling = info.tiling;
         imageInfo.samples = info.samples;
         imageInfo.sharingMode = mQueueFamilies.size() > 1 ? VK_SHARING_MODE_CONCURRENT : VK_SHARING_MODE_EXCLUSIVE;
         imageInfo.pQueueFamilyIndices = mQueueFamilies.data();

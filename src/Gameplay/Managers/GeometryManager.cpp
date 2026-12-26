@@ -163,7 +163,7 @@ Components::Mesh GeometryManager::InitTerrain(std::string_view path)
 
     constexpr float terrainHeightScale = 3.0f;
     Components::Mesh mesh{};
-    mesh.path = "terrain";
+    mesh.path = key;
     mesh.indices.firstVertex = (u32)mStagedVertexBuffer.size();
     mesh.indices.firstIndex = (u32)mStagedIndexBuffer.size();
     mesh.indices.vertexCount = (u32)(width * height);
@@ -214,10 +214,15 @@ void GeometryManager::Flush(Vulkan::CommandList &initCommandList)
 
     /* Create vertex & index buffer */
     mGlobalVertexBuffer = Vulkan::Buffer(sizeof(decltype(mStagedVertexBuffer)::value_type), mStagedVertexBuffer.size(),
-                                         VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+                                         VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT |
+                                             VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR |
+                                             VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT);
 
     mGlobalIndexBuffer = Vulkan::Buffer(sizeof(u32), mStagedIndexBuffer.size(),
-                                        VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+                                        VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT |
+                                            VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT |
+                                            VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_BUILD_INPUT_READ_ONLY_BIT_KHR,
+                                        VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT);
 
     /* Perfom copy from staged buffer to actual buffers */
     initCommandList.CopyBuffer(mGlobalVertexBuffer, stagingVertexBuffer);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Jnrlib.h"
+#include <vulkan/vulkan.h>
 
 namespace Components
 {

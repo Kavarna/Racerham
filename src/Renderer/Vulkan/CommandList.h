@@ -95,15 +95,24 @@ public:
 
     void CopyWholeBufferToImage(Image *, Buffer *);
 
+    void BuildAccelerationStructures(std::vector<VkAccelerationStructureBuildGeometryInfoKHR> const &geometryInfo,
+                                     std::vector<VkAccelerationStructureBuildRangeInfoKHR *> const &blasRangeInfo);
+    /* TODO: Deprecate ASAP */
+    VkCommandBuffer GetActiveCommandBuffer()
+    {
+        return mCommandBuffers[mActiveCommandIndex];
+    }
+
 #if USE_RENDERPASS
     void BeginRenderPassOnBackbuffer(RenderPass *rp, std::vector<Framebuffer *> const &fb, float const *clearColor);
     void EndRenderPass();
-
 #endif /* USE_RENDERPASS */
 
     void BeginRenderingOnBackbuffer(float const backgroundColor[4], Image *depth, bool useStencil,
                                     Image *multisampleColor = nullptr);
     void BeginRenderingOnImage(Image *img, float const backgroundColor[4], Image *depth, bool useStencil);
+    void BeginRenderingOnImages(std::vector<Image *> imgs, float const backgroundColor[4], Image *depth,
+                                bool useStencil);
     void EndRendering();
 
     /* Avoid usage of this function; Should be deprecated ASAP */

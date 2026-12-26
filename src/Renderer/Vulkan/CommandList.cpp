@@ -291,6 +291,17 @@ void CommandList::CopyWholeBufferToImage(Image *image, Buffer *buffer)
                             mLayoutTracker.GetImageLayout(*image), 1, &region);
 }
 
+void CommandList::BuildAccelerationStructures(
+    std::vector<VkAccelerationStructureBuildGeometryInfoKHR> const &geometryInfo,
+    std::vector<VkAccelerationStructureBuildRangeInfoKHR *> const &blasRangeInfo)
+{
+    CHECK_FATAL(blasRangeInfo.size() == geometryInfo.size(),
+                "Ranges have the same number of elements as geometry info");
+
+    jnrCmdBuildAccelerationStructuresKHR(mCommandBuffers[mActiveCommandIndex], geometryInfo.size(), geometryInfo.data(),
+                                         blasRangeInfo.data());
+}
+
 u32 CommandList::GetCurrentBackbufferIndex()
 {
     ThrowIfFailed(mImageIndex != -1, "Can't retrieve the backbuffer index without beginnig on a backbuffer");
@@ -428,72 +439,77 @@ void CommandList::BeginRenderingOnBackbuffer(float const backgroundColor[4], Ima
 
 void CommandList::BeginRenderingOnImage(Image *img, float const backgroundColor[4], Image *depth, bool useStencil)
 {
-    /* TODO: Maybe batch these transitions? */
-    /* Transition the image to color attachment */
+    BeginRenderingOnImages({img}, backgroundColor, depth, useStencil);
+}
+
+void CommandList::BeginRenderingOnImages(std::vector<Image *> imgs, float const backgroundColor[4], Image *depth,
+                                         bool useStencil)
+{
+    ThrowIfFailed(!imgs.empty(), "BeginRenderingOnImages requires at least one color attachment");
+    ThrowIfFailed(imgs[0] != nullptr, "BeginRenderingOnImages received a null color attachment");
+    VkExtent2D extent = imgs[0]->GetExtent2D();
+    VkSampleCountFlagBits samples = imgs[0]->GetSampleCount();
+
+    std::vector<VkRenderingAttachmentInfo> colorAttachments;
+    colorAttachments.reserve(imgs.size());
+    for (Image *image : imgs)
     {
+        ThrowIfFailed(image != nullptr, "BeginRenderingOnImages received a null color attachment");
+        VkExtent2D currentExtent = image->GetExtent2D();
+        ThrowIfFailed(currentExtent.width == extent.width && currentExtent.height == extent.height,
+                      "Color attachments must have matching extents");
+        ThrowIfFailed(image->GetSampleCount() == samples, "Color attachments must have matching sample counts");
+
         TransitionInfo ti{};
-        {
-            ti.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-            ti.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-            ti.srcStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-            ti.dstStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-        }
-        TransitionImageTo(img, ti);
+        ti.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        ti.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        ti.srcStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+        ti.dstStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+        TransitionImageTo(image, ti);
+
+        VkRenderingAttachmentInfo attachment{};
+        attachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+        attachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        attachment.imageView = image->GetImageView(VK_IMAGE_ASPECT_COLOR_BIT).GetView();
+        attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+        attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        memcpy(attachment.clearValue.color.float32, backgroundColor, sizeof(float) * 4);
+        colorAttachments.emplace_back(attachment);
     }
+
+    VkRenderingAttachmentInfo depthAttachment{};
     if (depth)
     {
-        /* Transition image to depth */
+        VkExtent2D depthExtent = depth->GetExtent2D();
+        ThrowIfFailed(depthExtent.width == extent.width && depthExtent.height == extent.height,
+                      "Depth and color attachments must have matching extents");
+        ThrowIfFailed(depth->GetSampleCount() == samples,
+                      "Depth and color attachments must have matching sample counts");
         TransitionInfo ti{};
-        {
-            ti.dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-            ti.newLayout = useStencil ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
-                                      : VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
-            ti.srcStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
-            ti.dstStage = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
-        }
-        TransitionImageTo(depth, ti);
-    }
-    auto colorImageView = img->GetImageView(VK_IMAGE_ASPECT_COLOR_BIT);
-    VkRenderingAttachmentInfo colorAttachment{};
-    {
-        VkClearValue clearValue{};
-        memcpy(clearValue.color.float32, backgroundColor, sizeof(float) * 4);
-
-        colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-        colorAttachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-        colorAttachment.imageView = colorImageView.GetView();
-        colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-        colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-        colorAttachment.clearValue = clearValue;
-    }
-    VkImageAspectFlags depthAspectFlags = VK_IMAGE_ASPECT_DEPTH_BIT;
-    depthAspectFlags |= useStencil ? VK_IMAGE_ASPECT_STENCIL_BIT : 0;
-    auto depthImageView = depth->GetImageView(depthAspectFlags);
-    VkRenderingAttachmentInfo depthAttachment{};
-    {
-        VkClearValue clearValue{};
-        clearValue.depthStencil.depth = 1.0f;
-        clearValue.depthStencil.stencil = 0;
-        depthAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-        depthAttachment.imageLayout =
+        ti.dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+        ti.newLayout =
             useStencil ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
-        depthAttachment.imageView = depthImageView.GetView();
+        ti.srcStage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+        ti.dstStage = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
+        TransitionImageTo(depth, ti);
+
+        depthAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+        depthAttachment.imageLayout = ti.newLayout;
+        depthAttachment.imageView =
+            depth->GetImageView(VK_IMAGE_ASPECT_DEPTH_BIT | (useStencil ? VK_IMAGE_ASPECT_STENCIL_BIT : 0)).GetView();
         depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
         depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-        depthAttachment.clearValue = clearValue;
-    }
-    VkRenderingInfo renderingInfo{};
-    {
-        renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-        renderingInfo.colorAttachmentCount = 1;
-        renderingInfo.pColorAttachments = &colorAttachment;
-        renderingInfo.pDepthAttachment = depth != nullptr ? &depthAttachment : nullptr;
-        renderingInfo.pStencilAttachment = useStencil ? &depthAttachment : nullptr;
-        renderingInfo.renderArea = {.offset = VkOffset2D{.x = 0, .y = 0}, .extent = img->GetExtent2D()};
-        renderingInfo.viewMask = 0;
-        renderingInfo.layerCount = 1;
+        depthAttachment.clearValue.depthStencil = {1.0f, 0};
     }
 
+    VkRenderingInfo renderingInfo{};
+    renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+    renderingInfo.renderArea = {.offset = {0, 0}, .extent = extent};
+    renderingInfo.layerCount = 1;
+    renderingInfo.colorAttachmentCount = (u32)colorAttachments.size();
+    renderingInfo.pColorAttachments = colorAttachments.data();
+    renderingInfo.pDepthAttachment = depth ? &depthAttachment : nullptr;
+    renderingInfo.pStencilAttachment = (depth && useStencil) ? &depthAttachment : nullptr;
     jnrCmdBeginRendering(mCommandBuffers[mActiveCommandIndex], &renderingInfo);
 }
 

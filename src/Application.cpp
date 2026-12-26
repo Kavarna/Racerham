@@ -70,6 +70,9 @@ Vulkan::VulkanRendererInfo Application::GetRendererCreateInfo()
         rendererInfo.deviceExtensions.emplace_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
         rendererInfo.deviceExtensions.emplace_back(VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
         rendererInfo.deviceExtensions.emplace_back(VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME);
+        rendererInfo.deviceExtensions.emplace_back(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME);
+        rendererInfo.deviceExtensions.emplace_back(VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME);
+        rendererInfo.deviceExtensions.emplace_back(VK_KHR_RAY_QUERY_EXTENSION_NAME);
     }
 
     {
